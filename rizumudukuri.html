@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>リズムづくり</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        background-color: #f4f9fd;
+        color: #33475b;
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .app {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(16px, 3dvh, 30px);
+        padding: 18px 16px;
+      }
+
+      /* ---------- board: one row for a tablet ----------
+         ○○○○　○○○○　○○○○　○○○○
+         groups 1-2 are the small unit (group 2 repeats group 1),
+         groups 3-4 carry the large unit on from there. */
+      .board-wrap {
+        --board-gap: clamp(10px, 1.6vw, 20px);
+        width: min(97vw, 1180px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        /* room for the words above the board */
+        padding-top: 50px;
+      }
+      .board {
+        width: 100%;
+        display: grid;
+        /* the pair column is a touch over double so all four
+           groups end up the same width once its padding is in */
+        grid-template-columns: 2.08fr 1fr 1fr;
+        align-items: stretch;
+        gap: var(--board-gap);
+      }
+      /* groups 1-2 form one small unit: group 2 repeats group 1 */
+      .pair {
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        gap: clamp(8px, 1vw, 14px);
+        background: rgba(222, 201, 164, .38);
+        border-radius: 999px;
+        padding: clamp(6px, .9vw, 10px);
+      }
+      .repeat-badge {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translate(-50%, -50%);
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 2px 8px rgba(176, 138, 84, .35);
+        z-index: 2;
+        pointer-events: none;
+      }
+      .cell.mirror .circle { border-style: dashed; }
+
+      /* words above the board: くりかえし over the repeat badge,
+         変化 over group 3 */
+      .top-label {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font-weight: 700;
+        letter-spacing: .08em;
+        line-height: 1.15;
+        pointer-events: none;
+      }
+      .top-label.repeat {
+        bottom: calc(100% + 20px);
+        font-size: clamp(16px, 2vw, 21px);
+        color: #96742f;
+      }
+      .top-label.change {
+        bottom: calc(100% + 6px);
+        font-size: clamp(19px, 2.2vw, 24px);
+        color: #527fa5;
+      }
+      .top-label.change rt {
+        font-size: .5em;
+        letter-spacing: .12em;
+      }
+      .set {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(5px, .7vw, 9px);
+        background: rgba(255, 255, 255, .72);
+        border-radius: 999px;
+        padding: clamp(7px, 1vw, 11px);
+        box-shadow: 0 2px 10px rgba(90, 130, 170, .10);
+      }
+
+      /* ---------- unit labels under the row ---------- */
+      .group-labels {
+        display: grid;
+        grid-template-columns: 2.08fr 1fr 1fr;
+        gap: var(--board-gap);
+        font-size: clamp(17px, 2.2vw, 24px);
+        font-weight: 700;
+        letter-spacing: .05em;
+      }
+      .group-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .group-label::before {
+        content: "";
+        width: 94%;
+        height: 9px;
+        border: 3px solid currentColor;
+        border-top: none;
+        border-radius: 0 0 14px 14px;
+        opacity: .5;
+      }
+      .group-label span { white-space: nowrap; }
+      .group-label.small { color: #96742f; }
+      .group-label.large {
+        grid-column: 2 / 4;
+        align-items: flex-start;
+        color: #527fa5;
+      }
+      .group-label.large::before { width: 97%; align-self: center; }
+      /* the words sit under group 3, the arrow carries on to group 4 */
+      .group-label.large span {
+        margin-left: 25%;
+        transform: translateX(-50%);
+      }
+      .cell {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        cursor: grab;
+        touch-action: none;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+      }
+      .cell:focus-visible { outline: none; }
+      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .circle {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        border: 3px solid;
+        transition: background-color .18s, border-color .18s, transform .15s, box-shadow .15s;
+      }
+      .circle svg { width: 80%; height: 80%; display: block; pointer-events: none; }
+      .cell[data-type="q"] .circle { background: #d3e7f5; border-color: #93c2e2; }
+      .cell[data-type="e"] .circle { background: #f4ecda; border-color: #dec9a4; }
+      .cell[data-type="r"] .circle { background: #edf1f4; border-color: #bccdd8; }
+
+      .cell.playing .circle {
+        transform: scale(1.09);
+        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #e0b96f, 0 8px 18px rgba(201, 154, 74, .35);
+      }
+      .cell.drop-target .circle {
+        transform: scale(1.12);
+        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #7fabce;
+      }
+      .cell.drag-source .circle { opacity: .35; transform: scale(.92); }
+
+      @keyframes pop {
+        0% { transform: scale(.82); }
+        55% { transform: scale(1.14); }
+        100% { transform: scale(1); }
+      }
+      .cell.pop .circle { animation: pop .32s ease; }
+
+      .head { transition: fill .06s; }
+      .head.lit { fill: #cf8a2e !important; }
+      .rest-path { transition: fill .06s; }
+      .rest-path.lit, .cell.playing .rest-path { fill: #cf8a2e !important; }
+
+      /* ---------- palette ---------- */
+      .side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(14px, 2.6dvh, 22px);
+        width: min(92vw, 780px);
+      }
+      .palette {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(8px, 2.4vw, 16px);
+        width: 100%;
+      }
+      .chip {
+        appearance: none;
+        border: 3px solid;
+        border-radius: 24px;
+        padding: 8px 6px 7px;
+        cursor: grab;
+        touch-action: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .18);
+        transition: transform .12s;
+        min-height: 44px;
+      }
+      .chip:active { transform: scale(.96); }
+      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .chip svg { height: clamp(52px, 9dvh, 72px); width: auto; display: block; pointer-events: none; }
+      .chip[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
+      .chip[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
+      .chip[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
+      .chip.drag-source { opacity: .4; }
+      .dots { display: flex; gap: 5px; height: 8px; align-items: center; pointer-events: none; }
+      .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+      .chip[data-type="q"] .dots i { background: #4a86b8; }
+      .chip[data-type="e"] .dots i { background: #b08a54; }
+      .chip[data-type="r"] .dots i.hollow {
+        background: transparent; border: 2px solid #7e97a9; width: 8px; height: 8px;
+      }
+
+      @keyframes chip-bounce {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.07) translateY(-3px); }
+        100% { transform: scale(1); }
+      }
+      .chip.bounce { animation: chip-bounce .3s ease; }
+
+      /* ---------- controls ---------- */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 3vw, 20px);
+        width: 100%;
+        padding: 0 4px;
+      }
+      .round-btn {
+        appearance: none;
+        border: none;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex: none;
+        transition: transform .12s;
+      }
+      .round-btn:active { transform: scale(.92); }
+      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .round-btn svg { display: block; pointer-events: none; }
+      #playBtn {
+        width: 76px; height: 76px;
+        background: #6f9fc6;
+        box-shadow: 0 5px 0 #527fa5, 0 10px 20px rgba(82, 127, 165, .35);
+      }
+      #playBtn:active { box-shadow: 0 2px 0 #527fa5; }
+      .small-btn {
+        width: 56px; height: 56px;
+        background: #ffffff;
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .22);
+      }
+      .tempo {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .tempo svg { flex: none; display: block; }
+      input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        height: 36px;
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 10px; border-radius: 999px; background: #d3e4f1;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 30px; height: 30px; border-radius: 50%;
+        background: #fff; border: 4px solid #7fabce;
+        margin-top: -10px;
+        box-shadow: 0 2px 6px rgba(90, 130, 170, .3);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 10px; border-radius: 999px; background: #d3e4f1;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 22px; height: 22px; border-radius: 50%;
+        background: #fff; border: 4px solid #7fabce;
+        box-shadow: 0 2px 6px rgba(90, 130, 170, .3);
+      }
+
+      /* drag ghost */
+      .ghost {
+        position: fixed;
+        left: 0; top: 0;
+        width: 92px; height: 92px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        border: 3px solid;
+        pointer-events: none;
+        z-index: 50;
+        box-shadow: 0 14px 28px rgba(60, 90, 130, .30);
+        will-change: transform;
+      }
+      .ghost svg { width: 80%; height: 80%; display: block; }
+      .ghost[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
+      .ghost[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
+      .ghost[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
+
+      /* narrow screens: the pair takes the top row, groups 3-4 sit
+         side by side below it, labels side by side under those */
+      @media (max-width: 640px) {
+        .app { gap: 14px; padding: 14px 10px; }
+        /* extra row gap leaves room for 変化 above group 3 */
+        .board { grid-template-columns: 1fr 1fr; row-gap: 48px; }
+        .pair { grid-column: 1 / -1; }
+        .group-labels { grid-template-columns: 1fr 1fr; font-size: 15px; }
+        .group-label.large { grid-column: auto; align-items: center; }
+        .group-label.large span { margin-left: 0; transform: none; }
+        .side { width: 96vw; }
+        .chip svg { height: 48px; }
+        #playBtn { width: 64px; height: 64px; }
+        .small-btn { width: 50px; height: 50px; }
+      }
+
+      /* short landscape (phone sideways / small window): board left, tools right */
+      @media (orientation: landscape) and (max-height: 560px) {
+        .app { flex-direction: row; gap: 18px; }
+        .board-wrap { width: min(68vw, 760px); padding-top: 44px; }
+        .top-label.repeat { font-size: 15px; bottom: calc(100% + 18px); }
+        .top-label.change { font-size: 17px; }
+        .group-labels { font-size: 15px; }
+        .side { width: min(28vw, 300px); }
+        .palette { grid-template-columns: 1fr; gap: 8px; }
+        .chip { flex-direction: row; justify-content: center; padding: 4px 6px; }
+        .chip svg { height: 40px; }
+        .dots { flex-direction: column; height: auto; }
+        .controls { flex-wrap: wrap; justify-content: center; }
+        .tempo { order: 3; flex-basis: 100%; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cell.pop .circle, .chip.bounce { animation: none; }
+        .circle, .chip, .round-btn { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <div class="board-wrap">
+        <section class="board" id="board" aria-label="リズムのまる"></section>
+        <div class="group-labels">
+          <div class="group-label small"><span>小さなまとまり</span></div>
+          <div class="group-label large"><span>大きなまとまり→</span></div>
+        </div>
+      </div>
+
+      <div class="side">
+        <section class="palette" id="palette" aria-label="おんぷときゅうふ"></section>
+
+        <section class="controls">
+          <button class="round-btn small-btn" id="resetBtn" type="button" aria-label="ぜんぶ 4ぶきゅうふにもどす">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5b84a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/>
+            </svg>
+          </button>
+
+          <button class="round-btn" id="playBtn" type="button" aria-label="さいせい">
+            <svg id="playIcon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5C7.9 3.2 7 3.7 7 4.5z" fill="#fff"/>
+            </svg>
+            <svg id="stopIcon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <rect x="5" y="5" width="14" height="14" rx="3" fill="#fff"/>
+            </svg>
+          </button>
+
+          <div class="tempo">
+            <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
+              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#33383e"/>
+              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#33383e"/>
+            </svg>
+            <input type="range" id="tempo" min="60" max="150" step="2" value="96" aria-label="はやさ" />
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      "use strict";
+
+      var TYPES = ["q", "e", "r"];
+      var SUBS = { q: 1, e: 2, r: 0 }; /* r = quarter rest: one silent beat */
+      var NOTE_COLOR = { q: "#33383e", e: "#33383e", r: "#33383e" }; /* notes & rests: dark gray, near black */
+      var LABEL = { q: "4ぶおんぷ", e: "8ぶおんぷ", r: "4ぶきゅうふ" };
+
+      /* 16 beats: 4 sets of 4, all quarter rests to start. */
+      var state = [
+        "r", "r", "r", "r",
+        "r", "r", "r", "r",
+        "r", "r", "r", "r",
+        "r", "r", "r", "r"
+      ];
+
+      var board = document.getElementById("board");
+      var palette = document.getElementById("palette");
+      var cells = [];
+
+      /* ---------- note drawings (SVG) ---------- */
+      function head(cx, cy, rx, ry, color, i) {
+        return '<ellipse class="head" data-head="' + i + '" cx="' + cx + '" cy="' + cy +
+          '" rx="' + rx + '" ry="' + ry + '" transform="rotate(-18 ' + cx + " " + cy +
+          ')" fill="' + color + '"/>';
+      }
+      function noteSVG(type) {
+        var c = NOTE_COLOR[type];
+        var s = '<svg viewBox="0 0 104 100" aria-hidden="true">';
+        if (type === "q") {
+          s += '<rect x="63" y="14" width="5.5" height="58" rx="2.5" fill="' + c + '"/>';
+          s += head(46, 74, 18, 12.5, c, 0);
+        } else if (type === "e") {
+          s += '<polygon points="36,30 84,20 84,32 36,42" fill="' + c + '"/>';
+          s += '<rect x="36" y="28" width="5" height="46" fill="' + c + '"/>';
+          s += '<rect x="79" y="20" width="5" height="54" fill="' + c + '"/>';
+          s += head(24, 76, 14, 10, c, 0);
+          s += head(67, 76, 14, 10, c, 1);
+        } else {
+          /* quarter rest: standard filled glyph shape */
+          s += '<path class="rest-path" fill="' + c + '" d="' +
+            'M41 9 ' +
+            'C55 14 65 25 63 39 ' +   /* right bulge of the top hook */
+            'C62 50 68 57 74 66 ' +   /* out to the right point */
+            'C63 67 52 70 47 77 ' +   /* underside into the lower hook */
+            'C42 82 46 87 54 87 ' +   /* inner curve of the hook */
+            'L62 82 ' +               /* bottom tip */
+            'C57 94 42 96 35 88 ' +   /* outer bottom */
+            'C28 80 30 68 40 62 ' +   /* outer left of the hook */
+            'C44 59 48 57 51 56 ' +
+            'L31 47 ' +               /* left point */
+            'C41 37 47 25 45 15 ' +   /* concave left edge of the top stroke */
+            'C44 12 42 10 41 9 Z"/>';
+        }
+        return s + "</svg>";
+      }
+
+      /* ---------- group 2 repeats group 1 ---------- */
+      function isMirror(i) { return i >= 4 && i < 8; }
+      function logicalIndex(i) { return isMirror(i) ? i - 4 : i; }
+      function mirrorOf(i) {
+        if (i < 4) return i + 4;
+        if (isMirror(i)) return i - 4;
+        return -1;
+      }
+      function syncMirror() {
+        for (var k = 0; k < 4; k++) state[k + 4] = state[k];
+      }
+
+      /* ---------- build board & palette ---------- */
+      function renderCell(i) {
+        var cell = cells[i];
+        cell.dataset.type = state[i];
+        cell.setAttribute("aria-label",
+          (isMirror(i) ? "くりかえし " : "") + LABEL[state[i]]);
+        cell.querySelector(".circle").innerHTML = noteSVG(state[i]);
+      }
+      function renderPair(i) {
+        renderCell(i);
+        var m = mirrorOf(i);
+        if (m >= 0) renderCell(m);
+      }
+
+      var pair = document.createElement("div");
+      pair.className = "pair";
+      board.appendChild(pair);
+
+      for (var set = 0; set < 4; set++) {
+        var group = document.createElement("div");
+        group.className = "set";
+        for (var k = 0; k < 4; k++) {
+          var idx = set * 4 + k;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cell" + (isMirror(idx) ? " mirror" : "");
+          btn.dataset.index = idx;
+          btn.innerHTML = '<span class="circle"></span>';
+          group.appendChild(btn);
+          cells.push(btn);
+        }
+        if (set === 2) {
+          var changeLabel = document.createElement("div");
+          changeLabel.className = "top-label change";
+          changeLabel.innerHTML = "<ruby>変化<rt>へんか</rt></ruby>";
+          group.appendChild(changeLabel);
+        }
+        if (set < 2) pair.appendChild(group); else board.appendChild(group);
+      }
+      var badge = document.createElement("div");
+      badge.className = "repeat-badge";
+      badge.setAttribute("aria-hidden", "true");
+      badge.innerHTML =
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="#b08a54" stroke-width="2.4" stroke-linecap="round" ' +
+        'stroke-linejoin="round">' +
+        '<path d="M17 3.5 20.5 7 17 10.5"/>' +
+        '<path d="M20.5 7H8a4 4 0 0 0-4 4v1"/>' +
+        '<path d="M7 20.5 3.5 17 7 13.5"/>' +
+        '<path d="M3.5 17H16a4 4 0 0 0 4-4v-1"/></svg>';
+      pair.appendChild(badge);
+      var repeatLabel = document.createElement("div");
+      repeatLabel.className = "top-label repeat";
+      repeatLabel.textContent = "くりかえし";
+      pair.appendChild(repeatLabel);
+      cells.forEach(function (_, i) { renderCell(i); });
+
+      var chips = {};
+      TYPES.forEach(function (type) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.dataset.type = type;
+        chip.setAttribute("aria-label", LABEL[type]);
+        var dots = '<span class="dots">';
+        if (type === "r") {
+          dots += '<i class="hollow"></i>'; /* one silent beat */
+        } else {
+          for (var d = 0; d < SUBS[type]; d++) dots += "<i></i>";
+        }
+        dots += "</span>";
+        chip.innerHTML = noteSVG(type) + dots;
+        palette.appendChild(chip);
+        chips[type] = chip;
+      });
+
+      function pop(i) {
+        var cell = cells[i];
+        cell.classList.remove("pop");
+        void cell.offsetWidth;
+        cell.classList.add("pop");
+      }
+
+      function popPair(i) {
+        pop(i);
+        var m = mirrorOf(i);
+        if (m >= 0) pop(m);
+      }
+
+      function setCell(i, type) {
+        i = logicalIndex(i); /* touching group 2 edits group 1 too */
+        if (state[i] === type) { popPair(i); return; }
+        state[i] = type;
+        syncMirror();
+        renderPair(i);
+        popPair(i);
+        blip(type, 0, true);
+      }
+
+      /* ---------- sound ---------- */
+      var audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+      function clap(when, accent) {
+        var ctx = audioCtx;
+        if (!ctx) return;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        var f = accent ? 1250 : 950;
+        osc.frequency.setValueAtTime(f, when);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.45, when + 0.09);
+        gain.gain.setValueAtTime(accent ? 0.55 : 0.38, when);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.11);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(when);
+        osc.stop(when + 0.13);
+      }
+      /* one beat of a note type, starting after delaySec; lights heads in hostEl */
+      function blip(type, delaySec, single) {
+        var n = SUBS[type];
+        if (!n) return; /* quarter rest stays silent */
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var beat = 60 / tempoValue();
+        var t0 = ctx.currentTime + (delaySec || 0);
+        for (var i = 0; i < n; i++) clap(t0 + (beat / n) * i, i === 0);
+      }
+
+      /* ---------- tempo ---------- */
+      var tempoInput = document.getElementById("tempo");
+      function tempoValue() { return Number(tempoInput.value) || 96; }
+
+      /* ---------- playback ---------- */
+      var playing = false;
+      var playTimer = null;
+      var litTimers = [];
+      var playBtn = document.getElementById("playBtn");
+      var playIcon = document.getElementById("playIcon");
+      var stopIcon = document.getElementById("stopIcon");
+
+      function clearLit() {
+        litTimers.forEach(clearTimeout);
+        litTimers = [];
+        cells.forEach(function (c) {
+          c.classList.remove("playing");
+          c.querySelectorAll(".head.lit").forEach(function (h) { h.classList.remove("lit"); });
+        });
+      }
+
+      function playBeat(index) {
+        if (!playing) return;
+        var ctx = ensureAudio();
+        var beatMs = 60000 / tempoValue();
+        var type = state[index];
+        var n = SUBS[type];
+        var cell = cells[index];
+
+        clearLit();
+        cell.classList.add("playing");
+        var heads = cell.querySelectorAll(".head");
+        var t0 = ctx ? ctx.currentTime + 0.02 : 0;
+
+        for (var i = 0; i < n; i++) {
+          (function (sub) {
+            if (ctx) clap(t0 + (beatMs / 1000 / n) * sub, sub === 0 && index % 4 === 0);
+            litTimers.push(setTimeout(function () {
+              heads.forEach(function (h) { h.classList.remove("lit"); });
+              if (heads[sub]) heads[sub].classList.add("lit");
+            }, (beatMs / n) * sub));
+          })(i);
+        }
+
+        var next = index + 1;
+        if (next >= 16) {
+          playTimer = setTimeout(stopPlayback, beatMs);
+        } else {
+          playTimer = setTimeout(function () { playBeat(next); }, beatMs);
+        }
+      }
+
+      function startPlayback() {
+        ensureAudio();
+        playing = true;
+        playIcon.style.display = "none";
+        stopIcon.style.display = "block";
+        playBtn.setAttribute("aria-label", "とめる");
+        playBeat(0);
+      }
+      function stopPlayback() {
+        playing = false;
+        if (playTimer) clearTimeout(playTimer);
+        playTimer = null;
+        clearLit();
+        playIcon.style.display = "block";
+        stopIcon.style.display = "none";
+        playBtn.setAttribute("aria-label", "さいせい");
+      }
+      playBtn.addEventListener("click", function () {
+        if (playing) stopPlayback(); else startPlayback();
+      });
+
+      /* ---------- reset: back to all quarter rests ---------- */
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        for (var i = 0; i < 16; i++) {
+          state[i] = "r";
+          renderCell(i);
+          (function (idx) {
+            setTimeout(function () { pop(idx); }, idx * 35);
+          })(i);
+        }
+      });
+
+      /* ---------- tap & drag ---------- */
+      var drag = null; /* {kind, index, type, el, startX, startY, active, ghost, target} */
+
+      function cellUnder(x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el ? el.closest(".cell") : null;
+      }
+
+      /* highlight a cell and its repeat partner together */
+      function setDropTarget(cell, on) {
+        if (!cell) return;
+        cell.classList.toggle("drop-target", on);
+        var m = mirrorOf(Number(cell.dataset.index));
+        if (m >= 0) cells[m].classList.toggle("drop-target", on);
+      }
+
+      function beginDrag(e, kind, index, type, el) {
+        if (drag) return;
+        drag = {
+          kind: kind, index: index, type: type, el: el,
+          startX: e.clientX, startY: e.clientY,
+          active: false, ghost: null, target: null, pointerId: e.pointerId
+        };
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+
+      function moveDrag(e) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        var dx = e.clientX - drag.startX;
+        var dy = e.clientY - drag.startY;
+        if (!drag.active) {
+          if (Math.hypot(dx, dy) < 10) return;
+          drag.active = true;
+          drag.el.classList.add("drag-source");
+          if (drag.kind === "cell" && mirrorOf(drag.index) >= 0) {
+            cells[mirrorOf(drag.index)].classList.add("drag-source");
+          }
+          var ghost = document.createElement("div");
+          ghost.className = "ghost";
+          ghost.dataset.type = drag.type;
+          ghost.innerHTML = noteSVG(drag.type);
+          document.body.appendChild(ghost);
+          drag.ghost = ghost;
+        }
+        drag.ghost.style.transform =
+          "translate(" + (e.clientX - 46) + "px," + (e.clientY - 46) + "px) scale(1.05)";
+        var target = cellUnder(e.clientX, e.clientY);
+        if (target !== drag.target) {
+          setDropTarget(drag.target, false);
+          drag.target = target;
+          setDropTarget(target, true);
+        }
+      }
+
+      function endDrag(e, cancelled) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        var d = drag;
+        drag = null;
+        d.el.classList.remove("drag-source");
+        if (d.kind === "cell" && mirrorOf(d.index) >= 0) {
+          cells[mirrorOf(d.index)].classList.remove("drag-source");
+        }
+        setDropTarget(d.target, false);
+        if (d.ghost) d.ghost.remove();
+        if (cancelled) return;
+
+        if (!d.active) {
+          /* plain tap */
+          if (d.kind === "cell") {
+            var next = TYPES[(TYPES.indexOf(state[d.index]) + 1) % 3];
+            setCell(d.index, next);
+          } else {
+            var chip = chips[d.type];
+            chip.classList.remove("bounce");
+            void chip.offsetWidth;
+            chip.classList.add("bounce");
+            var heads = chip.querySelectorAll(".head");
+            var beatMs = 60000 / tempoValue();
+            var n = SUBS[d.type];
+            blip(d.type, 0, true);
+            var restPath = chip.querySelector(".rest-path");
+            if (restPath) {
+              restPath.classList.add("lit");
+              setTimeout(function () { restPath.classList.remove("lit"); }, beatMs * 0.85);
+            }
+            for (var i = 0; i < n; i++) {
+              (function (sub) {
+                setTimeout(function () {
+                  heads.forEach(function (h) { h.classList.remove("lit"); });
+                  if (heads[sub]) heads[sub].classList.add("lit");
+                  setTimeout(function () {
+                    if (heads[sub]) heads[sub].classList.remove("lit");
+                  }, beatMs / n * 0.85);
+                }, (beatMs / n) * sub);
+              })(i);
+            }
+          }
+          return;
+        }
+
+        /* dropped */
+        var target = cellUnder(e.clientX, e.clientY);
+        if (!target) return;
+        var ti = Number(target.dataset.index);
+        if (d.kind === "chip") {
+          setCell(ti, d.type);
+        } else {
+          /* swap on logical positions so group 2 stays a repeat of group 1 */
+          var di = logicalIndex(d.index);
+          var tj = logicalIndex(ti);
+          if (di !== tj) {
+            var tmp = state[di];
+            state[di] = state[tj];
+            state[tj] = tmp;
+            syncMirror();
+            renderPair(di);
+            renderPair(tj);
+            popPair(di);
+            popPair(tj);
+            blip(state[tj], 0, true);
+          } else {
+            popPair(ti);
+          }
+        }
+      }
+
+      cells.forEach(function (cell, i) {
+        cell.addEventListener("pointerdown", function (e) {
+          ensureAudio();
+          beginDrag(e, "cell", i, state[i], cell);
+        });
+        cell.addEventListener("pointermove", moveDrag);
+        cell.addEventListener("pointerup", function (e) { endDrag(e, false); });
+        cell.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+        cell.addEventListener("click", function (e) {
+          if (e.detail === 0) { /* keyboard */
+            var next = TYPES[(TYPES.indexOf(state[i]) + 1) % 3];
+            setCell(i, next);
+          }
+        });
+        cell.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      });
+
+      TYPES.forEach(function (type) {
+        var chip = chips[type];
+        chip.addEventListener("pointerdown", function (e) {
+          ensureAudio();
+          beginDrag(e, "chip", -1, type, chip);
+        });
+        chip.addEventListener("pointermove", moveDrag);
+        chip.addEventListener("pointerup", function (e) { endDrag(e, false); });
+        chip.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+        chip.addEventListener("click", function (e) {
+          if (e.detail === 0) blip(type, 0, true);
+        });
+        chip.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      });
+    </script>
+  </body>
+</html>
