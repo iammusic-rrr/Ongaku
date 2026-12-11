@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>リズムづくり2</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        background-color: #e7e0dc;
+        color: #4a423e;
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .app {
+        height: 100%;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-evenly;
+        gap: clamp(14px, 2.6dvh, 30px);
+        padding: clamp(12px, 2dvh, 24px) 10px;
+      }
+
+      /* ---------- board: one row for a tablet ----------
+         ○○○○　○○○○　○○○○　○○○○
+         four groups of four, all 16 beats free to place.
+         The board runs nearly edge to edge and the spacing inside
+         each group is kept tight, so the circles (and the small
+         circles of an 8th note) are as large to tap as the row
+         allows. */
+      .board-wrap {
+        width: min(98.5vw, 1600px);
+      }
+      .board {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        align-items: stretch;
+        gap: clamp(10px, 1.3vw, 22px);
+      }
+      .set {
+        position: relative;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(5px, .6vw, 10px);
+        background: rgba(255, 252, 249, .62);
+        border-radius: 999px;
+        padding: clamp(7px, .8vw, 13px);
+        box-shadow: 0 2px 10px rgba(140, 110, 92, .12);
+      }
+      .cell {
+        appearance: none;
+        border: none;
+        background: none;
+        padding: 0;
+        cursor: grab;
+        touch-action: none;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+      }
+      .cell:focus-visible { outline: none; }
+      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #fffcf9, 0 0 0 7px #8a6d5c; }
+      .circle {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        border: 3px solid;
+        transition: background-color .18s, border-color .18s, transform .15s, box-shadow .15s;
+      }
+      .circle svg { width: 80%; height: 80%; display: block; pointer-events: none; }
+      .cell[data-type="q"] .circle { background: #f3e9d8; border-color: #d3b98f; }
+      .cell[data-type="e"] .circle { background: #e0d2c4; border-color: #bfa48e; }
+      .cell[data-type="r"] .circle { background: #eae4df; border-color: #c6b9b1; }
+
+      /* pitch name badge on the lower rim of the circle;
+         the fill deepens from light taupe to warm brown as pitch rises */
+      .pitch-badge {
+        position: absolute;
+        left: 50%;
+        bottom: -9px;
+        transform: translateX(-50%);
+        padding: 2px 11px 3px;
+        border-radius: 999px;
+        border: 2px solid;
+        font-size: clamp(13px, 1.7vw, 20px);
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* 8th note: two small circles side by side inside the big ○,
+         one for each of its two sounds; tap the left or right one
+         to raise that sound alone */
+      .sub-circle {
+        position: absolute;
+        top: 50%;
+        width: 49.5%;
+        aspect-ratio: 1;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        border: 3px solid rgba(138, 115, 104, .68);
+        background: rgba(255, 252, 249, .62);
+        pointer-events: none;
+        transition: background-color .12s, border-color .12s, box-shadow .12s;
+      }
+      .sub-circle.left { left: .25%; }
+      .sub-circle.right { right: .25%; }
+      .sub-circle.lit {
+        background: #f7e3c8;
+        border-color: #b07d4f;
+        box-shadow: 0 0 0 2px rgba(176, 125, 79, .45);
+      }
+      .cell[data-type="e"] .circle svg, .ghost[data-type="e"] svg {
+        width: 94%; height: 94%; position: relative; z-index: 1;
+      }
+      /* each of the two sounds keeps its own name badge, under its
+         own small circle; compact so the pair fits side by side */
+      .pitch-badge.sub {
+        bottom: -9px;
+        padding: 1px 7px 2px;
+        border-width: 2px;
+        font-size: clamp(12px, 1.45vw, 17px);
+        z-index: 2;
+      }
+      .pitch-badge.sub-left { left: 24%; }
+      .pitch-badge.sub-right { left: 76%; }
+
+      .cell.playing .circle {
+        transform: scale(1.09);
+        box-shadow: 0 0 0 4px #fffcf9, 0 0 0 8px #b07d4f, 0 8px 18px rgba(150, 105, 70, .35);
+      }
+      .cell.drop-target .circle {
+        transform: scale(1.12);
+        box-shadow: 0 0 0 4px #fffcf9, 0 0 0 8px #8a6d5c;
+      }
+      .cell.drag-source .circle { opacity: .35; transform: scale(.92); }
+
+      @keyframes pop {
+        0% { transform: scale(.82); }
+        55% { transform: scale(1.14); }
+        100% { transform: scale(1); }
+      }
+      .cell.pop .circle { animation: pop .32s ease; }
+
+      .head { transition: fill .06s; }
+      .head.lit { fill: #a96f3e !important; }
+      .rest-path { transition: fill .06s; }
+      .rest-path.lit, .cell.playing .rest-path { fill: #a96f3e !important; }
+
+      /* ---------- palette ---------- */
+      .side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(14px, 2.6dvh, 26px);
+        width: min(97vw, 1120px);
+      }
+      .hint {
+        font-size: clamp(16px, 2.1vw, 22px);
+        font-weight: 700;
+        color: #7a675e;
+        text-align: center;
+        line-height: 1.5;
+      }
+      .palette {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(10px, 2.4vw, 22px);
+        width: 100%;
+      }
+      .chip {
+        appearance: none;
+        border: 3px solid;
+        border-radius: 30px;
+        padding: 12px 8px 10px;
+        cursor: grab;
+        touch-action: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        box-shadow: 0 3px 0 rgba(140, 110, 92, .20);
+        transition: transform .12s, box-shadow .12s;
+        min-height: 44px;
+      }
+      .chip:active { transform: scale(.96); }
+      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #fffcf9, 0 0 0 7px #8a6d5c; }
+      .chip svg { height: clamp(64px, 13dvh, 110px); width: auto; display: block; pointer-events: none; }
+      .chip[data-type="q"] { background: #f3e9d8; border-color: #d3b98f; }
+      .chip[data-type="e"] { background: #e0d2c4; border-color: #bfa48e; }
+      .chip[data-type="r"] { background: #eae4df; border-color: #c6b9b1; }
+      /* the chosen card lifts with a deep taupe ring */
+      .chip.selected {
+        transform: translateY(-5px);
+        box-shadow: 0 0 0 3px #fffcf9, 0 0 0 7px #6e584e, 0 10px 18px rgba(120, 92, 74, .28);
+      }
+      .chip.drag-source { opacity: .4; }
+      .dots { display: flex; gap: 6px; height: 10px; align-items: center; pointer-events: none; }
+      .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+      .chip[data-type="q"] .dots i { background: #a9764f; }
+      .chip[data-type="e"] .dots i { background: #8a7368; }
+      .chip[data-type="r"] .dots i.hollow {
+        background: transparent; border: 2px solid #b09a94; width: 10px; height: 10px;
+      }
+
+      @keyframes chip-bounce {
+        0% { transform: translateY(-5px) scale(1); }
+        40% { transform: translateY(-8px) scale(1.07); }
+        100% { transform: translateY(-5px) scale(1); }
+      }
+      .chip.bounce { animation: chip-bounce .3s ease; }
+
+      /* ---------- controls ---------- */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 3vw, 26px);
+        width: 100%;
+        padding: 0 4px;
+      }
+      .round-btn {
+        appearance: none;
+        border: none;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex: none;
+        transition: transform .12s;
+      }
+      .round-btn:active { transform: scale(.92); }
+      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #fffcf9, 0 0 0 7px #8a6d5c; }
+      .round-btn svg { display: block; pointer-events: none; }
+      #playBtn {
+        width: 112px; height: 112px;
+        background: #8a7368;
+        box-shadow: 0 5px 0 #6e584e, 0 10px 20px rgba(110, 88, 78, .35);
+      }
+      #playBtn:active { box-shadow: 0 2px 0 #6e584e; }
+      .small-btn {
+        width: 68px; height: 68px;
+        background: #fffcf9;
+        box-shadow: 0 3px 0 rgba(140, 110, 92, .22);
+      }
+      #playBtn svg { width: 38px; height: 38px; }
+      .small-btn svg { width: 32px; height: 32px; }
+      .tempo {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .tempo svg { flex: none; display: block; }
+      input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 12px; border-radius: 999px; background: #d8ccc4;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 38px; height: 38px; border-radius: 50%;
+        background: #fffcf9; border: 4px solid #a68b7c;
+        margin-top: -13px;
+        box-shadow: 0 2px 6px rgba(140, 110, 92, .3);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 12px; border-radius: 999px; background: #d8ccc4;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 30px; height: 30px; border-radius: 50%;
+        background: #fffcf9; border: 4px solid #a68b7c;
+        box-shadow: 0 2px 6px rgba(140, 110, 92, .3);
+      }
+
+      /* ---------- favorites: 3 slots saved on this device ---------- */
+      .favorites {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .fav-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+        padding: 0 4px;
+      }
+      .fav-title {
+        font-size: clamp(18px, 2.3vw, 24px);
+        font-weight: 700;
+        letter-spacing: .06em;
+        color: #8a6a4f;
+        white-space: nowrap;
+      }
+      .fav-msg {
+        font-size: clamp(15px, 2vw, 20px);
+        font-weight: 700;
+        color: #a08b7f;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fav-msg.feedback { color: #6e584e; }
+      .fav-undo {
+        appearance: none;
+        border: 2px solid #c6b9b1;
+        background: #fffcf9;
+        color: #6e584e;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 4px 16px 5px;
+        border-radius: 999px;
+        cursor: pointer;
+        flex: none;
+        min-height: 38px;
+      }
+      .fav-undo:active { transform: scale(.95); }
+      .fav-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(10px, 2vw, 20px);
+      }
+      .fav-slot { position: relative; min-width: 0; }
+      .fav-main {
+        width: 100%;
+        height: clamp(128px, 17dvh, 156px);
+        border: 3px solid #cbbbae;
+        border-radius: 24px;
+        background: #fffcf9;
+        box-shadow: 0 3px 0 rgba(140, 110, 92, .18);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 10px 12px 12px;
+        transition: box-shadow .15s, border-color .15s;
+      }
+      .fav-btn:focus-visible, .fav-title-btn:focus-visible, .fav-undo:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px #fffcf9, 0 0 0 7px #8a6d5c;
+      }
+      .fav-slot.empty .fav-main {
+        border-style: dashed;
+        border-color: #c6b9b1;
+        background: rgba(255, 252, 249, .4);
+        box-shadow: none;
+      }
+      /* ring when the board matches this favorite */
+      .fav-slot.current .fav-main {
+        border-color: #b07d4f;
+        box-shadow: 0 0 0 3px #fffcf9, 0 0 0 6px #b07d4f;
+      }
+      .fav-top {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 2px;
+      }
+      /* the title itself is the button for fixing it later */
+      .fav-title-btn {
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(234, 228, 223, .55);
+        border: none;
+        border-radius: 12px;
+        padding: 3px 10px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: #4a423e;
+        text-align: left;
+        cursor: pointer;
+        transition: transform .12s;
+      }
+      .fav-title-btn:active { transform: scale(.98); }
+      .fav-title-btn.no-title { color: #a08b7f; font-size: 16px; }
+      .fav-title-text {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fav-pencil { flex: none; color: #a9764f; font-size: 16px; }
+      .fav-preview-wrap { height: 30px; display: flex; flex: none; }
+      .fav-star {
+        flex: none;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #a9764f;
+        pointer-events: none;
+      }
+      .fav-slot.empty .fav-star { color: #b09a94; }
+      .fav-empty-label {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        color: #a08b7f;
+        pointer-events: none;
+      }
+      /* the two choices inside every slot: よびだし brings the
+         favorite back, ほぞん puts the current rhythm in */
+      .fav-actions { display: flex; gap: 8px; }
+      .fav-btn {
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        min-height: 50px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: clamp(11px, 2.6vw, 20px);
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        padding: 2px 0 3px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s;
+      }
+      .fav-btn:active:not(:disabled) { transform: scale(.96); }
+      .fav-load {
+        border: 3px solid #6e584e;
+        background: #8a7368;
+        color: #fffcf9;
+        box-shadow: 0 3px 0 #6e584e;
+      }
+      .fav-load:active:not(:disabled) { box-shadow: 0 1px 0 #6e584e; }
+      /* empty slot: nothing to call back yet */
+      .fav-load:disabled {
+        border-color: #d8ccc4;
+        background: #eae4df;
+        color: #a08b7f;
+        box-shadow: none;
+        cursor: default;
+      }
+      .fav-save {
+        border: 3px solid #c3ab93;
+        background: #f3e9d8;
+        color: #63503f;
+        box-shadow: 0 3px 0 rgba(140, 110, 92, .25);
+      }
+      .fav-save:active { box-shadow: 0 1px 0 rgba(140, 110, 92, .25); }
+      /* mini preview: one dot per beat (two for 8ths, hollow for rests),
+         raised by pitch so the melody shape shows */
+      .fav-preview {
+        flex: 1;
+        align-self: stretch;
+        display: flex;
+        pointer-events: none;
+      }
+      .fav-group { flex: 1; display: flex; }
+      .fav-group + .fav-group { margin-left: 9px; }
+      .fav-beat { flex: 1; position: relative; }
+      .fav-dots {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 1px;
+      }
+      .fav-dots i {
+        display: block;
+        aspect-ratio: 1;
+        border-radius: 50%;
+      }
+      .fav-dots i.q { width: min(12px, 85%); background: #a9764f; }
+      .fav-dots i.e { width: min(8px, 42%); background: #8a7368; }
+      .fav-dots i.r {
+        width: min(11px, 75%);
+        background: transparent;
+        border: 2px solid #b09a94;
+      }
+      .fav-slot.pop .fav-main { animation: pop .32s ease; }
+
+      /* overwrite confirmation: replacing a favorite only happens
+         after pressing ほぞん on a saved slot and answering はい */
+      .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: start center;
+        padding: max(24px, 10dvh) 20px 20px;
+        background: rgba(74, 66, 62, .45);
+      }
+      .confirm-overlay[hidden] { display: none; }
+      .confirm-card {
+        width: min(92vw, 420px);
+        background: #fffcf9;
+        border: 3px solid #cbbbae;
+        border-radius: 28px;
+        padding: 26px 26px 24px;
+        text-align: center;
+        box-shadow: 0 18px 40px rgba(74, 58, 48, .35);
+        animation: pop .28s ease;
+      }
+      .confirm-star {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #a9764f;
+      }
+      .confirm-question {
+        margin-top: 6px;
+        font-size: clamp(21px, 5.4vw, 28px);
+        font-weight: 700;
+        line-height: 1.45;
+        white-space: nowrap;
+        color: #4a423e;
+      }
+      .confirm-sub {
+        margin-top: 6px;
+        font-size: clamp(14px, 3.6vw, 17px);
+        font-weight: 700;
+        color: #a08b7f;
+      }
+      .confirm-title-row {
+        margin-top: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+      }
+      .confirm-title-row label {
+        flex: none;
+        font-size: 15px;
+        font-weight: 700;
+        color: #7a675e;
+      }
+      .confirm-title-row input {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        border: 3px solid #cbbbae;
+        border-radius: 16px;
+        padding: 0 14px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: #4a423e;
+        background: #ffffff;
+        outline: none;
+      }
+      .confirm-title-row input::placeholder {
+        color: #b09a94;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .confirm-title-row input:focus {
+        border-color: #8a7368;
+        box-shadow: 0 0 0 3px rgba(138, 115, 104, .25);
+      }
+      .confirm-btns {
+        margin-top: 20px;
+        display: flex;
+        gap: 14px;
+      }
+      .confirm-btns button {
+        appearance: none;
+        flex: 1;
+        min-height: 58px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 21px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform .12s;
+      }
+      .confirm-btns button:active { transform: scale(.95); }
+      .confirm-btns button:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px #fffcf9, 0 0 0 7px #8a6d5c;
+      }
+      #confirmCancel {
+        border: 3px solid #c6b9b1;
+        background: #eae4df;
+        color: #6e584e;
+      }
+      #confirmYes {
+        border: 3px solid #6e584e;
+        background: #8a7368;
+        color: #fffcf9;
+        box-shadow: 0 4px 0 #6e584e;
+      }
+
+      /* drag ghost */
+      .ghost {
+        position: fixed;
+        left: 0; top: 0;
+        width: 92px; height: 92px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        border: 3px solid;
+        pointer-events: none;
+        z-index: 50;
+        box-shadow: 0 14px 28px rgba(110, 84, 66, .30);
+        will-change: transform;
+      }
+      .ghost svg { width: 80%; height: 80%; display: block; }
+      .ghost[data-type="q"] { background: #f3e9d8; border-color: #d3b98f; }
+      .ghost[data-type="e"] { background: #e0d2c4; border-color: #bfa48e; }
+      .ghost[data-type="r"] { background: #eae4df; border-color: #c6b9b1; }
+      .ghost .pitch-badge { font-size: 18px; }
+      .ghost .pitch-badge.sub { font-size: 15px; }
+
+      /* narrow screens: the four groups sit two by two, so the
+         circles stay big enough to tap */
+      @media (max-width: 640px) {
+        .app { gap: 12px; padding: 14px 8px; }
+        .board { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+        .side { width: 97vw; }
+        .pitch-badge { font-size: 10px; padding: 0 6px 1px; bottom: -8px; }
+        .pitch-badge.sub { font-size: 9px; padding: 0 3px 1px; border-width: 1px; }
+        .sub-circle { border-width: 1.5px; }
+        .chip svg { height: 58px; }
+        #playBtn { width: 74px; height: 74px; }
+        .small-btn { width: 58px; height: 58px; }
+        .fav-row { gap: 6px; }
+        .fav-main { height: 128px; padding: 7px 6px; }
+        .fav-star { font-size: 13px; }
+        .fav-empty-label { font-size: 12.5px; }
+        .fav-msg { font-size: 12.5px; }
+        .fav-preview-wrap { height: 18px; }
+        .fav-title-btn { font-size: 12.5px; padding: 2px 5px; gap: 3px; }
+        .fav-title-btn.no-title { font-size: 11.5px; }
+        /* narrow slots: let the title wrap to two lines */
+        .fav-title-text {
+          white-space: normal;
+          line-height: 1.2;
+          overflow-wrap: anywhere;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+        }
+        .fav-pencil { font-size: 11px; }
+        .fav-actions { gap: 5px; }
+        .fav-btn { min-height: 44px; border-width: 2px; }
+        .fav-title { font-size: 17px; }
+      }
+
+      /* short landscape (phone sideways / small window): board left, tools right */
+      @media (orientation: landscape) and (max-height: 560px) {
+        .app { flex-direction: row; gap: 14px; padding: 10px 12px; }
+        /* two groups by two here too: one row of 16 would shrink
+           the circles past tapping size on a short screen */
+        .board-wrap { width: min(66vw, 900px); }
+        .board { grid-template-columns: 1fr 1fr; gap: 12px; }
+        .side { width: min(30vw, 340px); }
+        .hint { font-size: 12.5px; }
+        .palette { grid-template-columns: 1fr; gap: 8px; }
+        .chip { flex-direction: row; justify-content: center; padding: 4px 6px; }
+        .chip svg { height: 38px; }
+        .dots { flex-direction: column; height: auto; }
+        .controls { flex-wrap: wrap; justify-content: center; }
+        .tempo { order: 3; flex-basis: 100%; }
+        .hint { display: none; }
+        .side { gap: 8px; }
+        .chip svg { height: 32px; }
+        #playBtn { width: 68px; height: 68px; }
+        input[type="range"] { height: 30px; }
+        .fav-head { min-height: 20px; }
+        .fav-main { height: auto; padding: 5px; gap: 4px; }
+        .fav-top { min-height: 22px; }
+        .fav-star { font-size: 13px; }
+        .fav-title-btn { min-height: 22px; font-size: 12px; padding: 1px 5px; }
+        .fav-title-btn.no-title { font-size: 11px; }
+        .fav-preview-wrap, .fav-empty-label { display: none; }
+        /* the side column is narrow here: stack the two choices */
+        .fav-actions { flex-direction: column; gap: 4px; }
+        .fav-btn {
+          min-height: 32px;
+          border-width: 2px;
+          font-size: clamp(10px, 1.7vw, 12.5px);
+        }
+      }
+
+      /* short portrait screens: shrink a little so favorites fit too */
+      @media (orientation: portrait) and (max-height: 700px) {
+        .app { gap: 10px; }
+        .side { gap: 10px; }
+        .chip svg { height: 50px; }
+        #playBtn { width: 60px; height: 60px; }
+        .fav-main { height: 118px; }
+        .fav-preview-wrap { height: 18px; }
+        .fav-btn { min-height: 42px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cell.pop .circle, .chip.bounce, .fav-slot.pop .fav-main, .confirm-card { animation: none; }
+        .circle, .chip, .round-btn, .fav-btn, .fav-title-btn, .confirm-btns button { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <div class="board-wrap">
+        <section class="board" id="board" aria-label="リズムとドレミのまる"></section>
+      </div>
+
+      <div class="side">
+        <p class="hint">カードをえらんで ○をタップ。音ぷはタップで ド→レ→ミ… と高くなるよ（8ぶは左右べつべつ）</p>
+        <section class="palette" id="palette" aria-label="おんぷときゅうふ"></section>
+
+        <section class="controls">
+          <button class="round-btn small-btn" id="resetBtn" type="button" aria-label="ぜんぶ 4ぶきゅうふにもどす">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a675e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/>
+            </svg>
+          </button>
+
+          <button class="round-btn" id="playBtn" type="button" aria-label="さいせい">
+            <svg id="playIcon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5C7.9 3.2 7 3.7 7 4.5z" fill="#fffcf9"/>
+            </svg>
+            <svg id="stopIcon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <rect x="5" y="5" width="14" height="14" rx="3" fill="#fffcf9"/>
+            </svg>
+          </button>
+
+          <div class="tempo">
+            <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
+              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#33383e"/>
+              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#33383e"/>
+            </svg>
+            <input type="range" id="tempo" min="60" max="150" step="2" value="96" aria-label="はやさ" />
+          </div>
+        </section>
+
+        <section class="favorites" aria-label="おきにいり">
+          <div class="fav-head">
+            <span class="fav-title">★ おきにいり</span>
+            <span class="fav-msg" id="favMsg" aria-live="polite">よびだし か ほぞんを えらんでね</span>
+            <button class="fav-undo" id="favUndo" type="button" style="display:none">もどす</button>
+          </div>
+          <div class="fav-row" id="favRow"></div>
+        </section>
+      </div>
+    </main>
+
+    <div class="confirm-overlay" id="confirmOverlay" hidden>
+      <div class="confirm-card" role="alertdialog" aria-modal="true"
+           aria-labelledby="confirmQuestion" aria-describedby="confirmSub">
+        <div class="confirm-star" id="confirmStar" aria-hidden="true">★1</div>
+        <p class="confirm-question" id="confirmQuestion">おきにいりを かきかえていい？</p>
+        <p class="confirm-sub" id="confirmSub">まえの おきにいりは きえちゃうよ</p>
+        <div class="confirm-title-row">
+          <label for="confirmTitleInput">タイトル</label>
+          <input id="confirmTitleInput" type="text" maxlength="16"
+                 placeholder="いれなくても いいよ" autocomplete="off" />
+        </div>
+        <div class="confirm-btns">
+          <button id="confirmCancel" type="button">やめる</button>
+          <button id="confirmYes" type="button">はい</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      var TYPES = ["q", "e", "r"];
+      var SUBS = { q: 1, e: 2, r: 0 }; /* r = quarter rest: one silent beat */
+      var NOTE_COLOR = "#33383e"; /* notes & rests: dark gray, near black */
+      var LABEL = { q: "4ぶおんぷ", e: "8ぶおんぷ", r: "4ぶきゅうふ" };
+
+      /* pitches: low do up to high do */
+      var PITCH_NAMES = ["ド", "レ", "ミ", "ファ", "ソ", "ラ", "シ", "高いド"];
+      var PITCH_NAMES_SHORT = ["ド", "レ", "ミ", "ファ", "ソ", "ラ", "シ", "高ド"];
+      var PITCH_FREQS = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+      /* badge shades deepen as the pitch rises */
+      var PITCH_BADGE = [
+        { bg: "#f2ebe5", border: "#cbbbae", text: "#6b5d56" },
+        { bg: "#eadfd2", border: "#c3ab93", text: "#63503f" },
+        { bg: "#e2d0bd", border: "#b99a76", text: "#5c4832" },
+        { bg: "#d8bfa4", border: "#ad8a63", text: "#54402c" },
+        { bg: "#cda987", border: "#a17a52", text: "#4a3826" },
+        { bg: "#bd8f66", border: "#966f49", text: "#3f2f20" },
+        { bg: "#a9764f", border: "#865a3a", text: "#fffcf9" },
+        { bg: "#8a5a3b", border: "#6f4529", text: "#fffcf9" }
+      ];
+
+      /* 16 beats: 4 sets of 4, all quarter rests to start.
+         Each beat holds a type and its pitches (0 = ド; rests have
+         none): pitch is the first sound, pitch2 the second sound
+         of an 8th note, so its two sounds move separately. */
+      var state = [];
+      for (var s0 = 0; s0 < 16; s0++) state.push({ type: "r", pitch: 0, pitch2: 0 });
+
+      /* the card chosen below; tapping a ○ places this type,
+         tapping a note of the same type raises its pitch */
+      var selectedType = "q";
+
+      var board = document.getElementById("board");
+      var palette = document.getElementById("palette");
+      var cells = [];
+
+      /* ---------- note drawings (SVG) ---------- */
+      function head(cx, cy, rx, ry, i) {
+        return '<ellipse class="head" data-head="' + i + '" cx="' + cx + '" cy="' + cy +
+          '" rx="' + rx + '" ry="' + ry + '" transform="rotate(-18 ' + cx + " " + cy +
+          ')" fill="' + NOTE_COLOR + '"/>';
+      }
+      /* pitch lifts the drawing inside the circle: ド sits low, 高いド high.
+         An 8th note's two heads each sit at their own pitch. */
+      function noteSVG(type, pitch, pitch2) {
+        var shift = type === "e" ? 0
+          : type === "r" ? -2 : ((3.5 - pitch) * 2.2 - 10);
+        var s = '<svg viewBox="0 0 104 100" aria-hidden="true" style="transform:translateY(' +
+          shift.toFixed(1) + '%)">';
+        if (type === "q") {
+          s += '<rect x="63" y="14" width="5.5" height="58" rx="2.5" fill="' + NOTE_COLOR + '"/>';
+          s += head(46, 74, 18, 12.5, 0);
+        } else if (type === "e") {
+          var cy1 = 72 - pitch * 5;   /* ド low in its small circle */
+          var cy2 = 72 - pitch2 * 5;  /* 高いド near the beam */
+          s += '<polygon points="33,26 90,16 90,28 33,38" fill="' + NOTE_COLOR + '"/>';
+          s += '<rect x="33" y="28" width="5" height="' + (cy1 - 28) + '" fill="' + NOTE_COLOR + '"/>';
+          s += '<rect x="85" y="18" width="5" height="' + (cy2 - 18) + '" fill="' + NOTE_COLOR + '"/>';
+          s += head(22, cy1, 13, 9.5, 0);
+          s += head(74, cy2, 13, 9.5, 1);
+        } else {
+          /* quarter rest: standard filled glyph shape */
+          s += '<path class="rest-path" fill="' + NOTE_COLOR + '" d="' +
+            'M41 9 ' +
+            'C55 14 65 25 63 39 ' +   /* right bulge of the top hook */
+            'C62 50 68 57 74 66 ' +   /* out to the right point */
+            'C63 67 52 70 47 77 ' +   /* underside into the lower hook */
+            'C42 82 46 87 54 87 ' +   /* inner curve of the hook */
+            'L62 82 ' +               /* bottom tip */
+            'C57 94 42 96 35 88 ' +   /* outer bottom */
+            'C28 80 30 68 40 62 ' +   /* outer left of the hook */
+            'C44 59 48 57 51 56 ' +
+            'L31 47 ' +               /* left point */
+            'C41 37 47 25 45 15 ' +   /* concave left edge of the top stroke */
+            'C44 12 42 10 41 9 Z"/>';
+        }
+        return s + "</svg>";
+      }
+      function pitchBadge(pitch, side) {
+        var c = PITCH_BADGE[pitch];
+        var cls = "pitch-badge" + (side ? " sub sub-" + side : "");
+        var name = side ? PITCH_NAMES_SHORT[pitch] : PITCH_NAMES[pitch];
+        return '<span class="' + cls + '" style="background:' + c.bg +
+          ";border-color:" + c.border + ";color:" + c.text + '">' +
+          name + "</span>";
+      }
+      function cellInner(beat) {
+        if (beat.type === "e") {
+          return '<span class="sub-circle left" data-sub="0"></span>' +
+            '<span class="sub-circle right" data-sub="1"></span>' +
+            noteSVG("e", beat.pitch, beat.pitch2) +
+            pitchBadge(beat.pitch, "left") +
+            pitchBadge(beat.pitch2, "right");
+        }
+        return noteSVG(beat.type, beat.pitch, beat.pitch2) +
+          (beat.type === "r" ? "" : pitchBadge(beat.pitch));
+      }
+      /* the pitches a beat sounds, in order */
+      function pitchesOf(beat) {
+        if (beat.type === "e") return [beat.pitch, beat.pitch2];
+        if (beat.type === "q") return [beat.pitch];
+        return [];
+      }
+
+      /* ---------- build board & palette ---------- */
+      function renderCell(i) {
+        var cell = cells[i];
+        var beat = state[i];
+        cell.dataset.type = beat.type;
+        cell.setAttribute("aria-label",
+          LABEL[beat.type] +
+          (beat.type === "e"
+            ? " " + PITCH_NAMES[beat.pitch] + "と" + PITCH_NAMES[beat.pitch2]
+            : beat.type === "r" ? "" : " " + PITCH_NAMES[beat.pitch]));
+        cell.querySelector(".circle").innerHTML = cellInner(beat);
+      }
+      function renderBeat(i) {
+        renderCell(i);
+        updateFavHighlight();
+      }
+
+      for (var set = 0; set < 4; set++) {
+        var group = document.createElement("div");
+        group.className = "set";
+        for (var k = 0; k < 4; k++) {
+          var idx = set * 4 + k;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cell";
+          btn.dataset.index = idx;
+          btn.innerHTML = '<span class="circle"></span>';
+          group.appendChild(btn);
+          cells.push(btn);
+        }
+        board.appendChild(group);
+      }
+      cells.forEach(function (_, i) { renderCell(i); });
+
+      var chips = {};
+      TYPES.forEach(function (type) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip" + (type === selectedType ? " selected" : "");
+        chip.dataset.type = type;
+        chip.setAttribute("aria-label", LABEL[type] + "のカード");
+        chip.setAttribute("aria-pressed", type === selectedType ? "true" : "false");
+        var dots = '<span class="dots">';
+        if (type === "r") {
+          dots += '<i class="hollow"></i>'; /* one silent beat */
+        } else {
+          for (var d = 0; d < SUBS[type]; d++) dots += "<i></i>";
+        }
+        dots += "</span>";
+        chip.innerHTML = noteSVG(type, 0, 0) + dots;
+        palette.appendChild(chip);
+        chips[type] = chip;
+      });
+
+      function selectType(type) {
+        selectedType = type;
+        TYPES.forEach(function (t) {
+          chips[t].classList.toggle("selected", t === type);
+          chips[t].setAttribute("aria-pressed", t === type ? "true" : "false");
+        });
+      }
+
+      function pop(i) {
+        var cell = cells[i];
+        cell.classList.remove("pop");
+        void cell.offsetWidth;
+        cell.classList.add("pop");
+      }
+      /* place a type on a beat; a freshly placed note starts at ド
+         (both sounds, for an 8th note) */
+      function setCell(i, type) {
+        state[i] = { type: type, pitch: 0, pitch2: 0 };
+        renderBeat(i);
+        pop(i);
+        blip(type, 0, 0);
+      }
+
+      /* briefly light one small circle of an 8th note */
+      function flashSub(i, sub) {
+        var el = cells[i].querySelector('.sub-circle[data-sub="' + sub + '"]');
+        if (!el) return;
+        el.classList.add("lit");
+        setTimeout(function () { el.classList.remove("lit"); }, 320);
+      }
+
+      /* tap a ○: a different type from the chosen card is placed;
+         the same note type steps its pitch up ド→レ→ミ…→高いド→ド.
+         For an 8th note, sub says which small circle was tapped
+         (0 = left, 1 = right) and only that sound steps up. */
+      function tapCell(i, sub) {
+        var li = i;
+        var beat = state[li];
+        if (beat.type !== selectedType) {
+          setCell(li, selectedType);
+        } else if (beat.type === "e") {
+          if (sub === 1) beat.pitch2 = (beat.pitch2 + 1) % PITCH_NAMES.length;
+          else beat.pitch = (beat.pitch + 1) % PITCH_NAMES.length;
+          renderBeat(li);
+          pop(li);
+          flashSub(li, sub === 1 ? 1 : 0);
+          blipPitch(sub === 1 ? beat.pitch2 : beat.pitch);
+        } else if (beat.type !== "r") {
+          beat.pitch = (beat.pitch + 1) % PITCH_NAMES.length;
+          beat.pitch2 = beat.pitch;
+          renderBeat(li);
+          pop(li);
+          blip(beat.type, beat.pitch, beat.pitch2);
+        } else {
+          pop(li); /* rest stays a rest */
+        }
+      }
+
+      /* ---------- sound ---------- */
+      var audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+      /* a soft pitched tone at the note's actual height */
+      function tone(freq, when, durSec) {
+        var ctx = audioCtx;
+        if (!ctx) return;
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, when);
+        gain.gain.exponentialRampToValueAtTime(0.5, when + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + durSec);
+        gain.connect(ctx.destination);
+        var osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, when);
+        osc.connect(gain);
+        osc.start(when);
+        osc.stop(when + durSec + 0.05);
+        var harm = ctx.createOscillator();
+        var harmGain = ctx.createGain();
+        harm.type = "sine";
+        harm.frequency.setValueAtTime(freq * 2, when);
+        harmGain.gain.setValueAtTime(0.12, when);
+        harmGain.gain.exponentialRampToValueAtTime(0.001, when + durSec * 0.6);
+        harm.connect(harmGain).connect(ctx.destination);
+        harm.start(when);
+        harm.stop(when + durSec + 0.05);
+      }
+      /* one beat of a note type, its sounds in order at their own
+         pitches (an 8th note's two may differ) */
+      function blip(type, pitch, pitch2) {
+        var pitches = pitchesOf({ type: type, pitch: pitch, pitch2: pitch2 });
+        var n = pitches.length;
+        if (!n) return; /* quarter rest stays silent */
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var beat = 60 / tempoValue();
+        var t0 = ctx.currentTime;
+        for (var i = 0; i < n; i++) {
+          tone(PITCH_FREQS[pitches[i]], t0 + (beat / n) * i,
+            Math.max(0.22, beat / n * 0.95));
+        }
+      }
+      /* a single sound, for tapping one small circle of an 8th note */
+      function blipPitch(pitch) {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        tone(PITCH_FREQS[pitch], ctx.currentTime,
+          Math.max(0.22, 60 / tempoValue() / 2 * 0.95));
+      }
+
+      /* ---------- tempo ---------- */
+      var tempoInput = document.getElementById("tempo");
+      function tempoValue() { return Number(tempoInput.value) || 96; }
+
+      /* ---------- playback ---------- */
+      var playing = false;
+      var playTimer = null;
+      var litTimers = [];
+      var playBtn = document.getElementById("playBtn");
+      var playIcon = document.getElementById("playIcon");
+      var stopIcon = document.getElementById("stopIcon");
+
+      function clearLit() {
+        litTimers.forEach(clearTimeout);
+        litTimers = [];
+        cells.forEach(function (c) {
+          c.classList.remove("playing");
+          c.querySelectorAll(".head.lit, .sub-circle.lit").forEach(function (h) {
+            h.classList.remove("lit");
+          });
+        });
+      }
+
+      function playBeat(index) {
+        if (!playing) return;
+        var ctx = ensureAudio();
+        var beatMs = 60000 / tempoValue();
+        var beat = state[index];
+        var n = SUBS[beat.type];
+        var cell = cells[index];
+
+        clearLit();
+        cell.classList.add("playing");
+        var heads = cell.querySelectorAll(".head");
+        var subs = cell.querySelectorAll(".sub-circle");
+        var pitches = pitchesOf(beat);
+        var t0 = ctx ? ctx.currentTime + 0.02 : 0;
+
+        for (var i = 0; i < n; i++) {
+          (function (sub) {
+            if (ctx) {
+              tone(PITCH_FREQS[pitches[sub]],
+                t0 + (beatMs / 1000 / n) * sub,
+                Math.max(0.22, beatMs / 1000 / n * 0.95));
+            }
+            litTimers.push(setTimeout(function () {
+              heads.forEach(function (h) { h.classList.remove("lit"); });
+              subs.forEach(function (el) { el.classList.remove("lit"); });
+              if (heads[sub]) heads[sub].classList.add("lit");
+              if (subs[sub]) subs[sub].classList.add("lit");
+            }, (beatMs / n) * sub));
+          })(i);
+        }
+
+        var next = index + 1;
+        if (next >= 16) {
+          playTimer = setTimeout(stopPlayback, beatMs);
+        } else {
+          playTimer = setTimeout(function () { playBeat(next); }, beatMs);
+        }
+      }
+
+      function startPlayback() {
+        ensureAudio();
+        playing = true;
+        playIcon.style.display = "none";
+        stopIcon.style.display = "block";
+        playBtn.setAttribute("aria-label", "とめる");
+        playBeat(0);
+      }
+      function stopPlayback() {
+        playing = false;
+        if (playTimer) clearTimeout(playTimer);
+        playTimer = null;
+        clearLit();
+        playIcon.style.display = "block";
+        stopIcon.style.display = "none";
+        playBtn.setAttribute("aria-label", "さいせい");
+      }
+      playBtn.addEventListener("click", function () {
+        if (playing) stopPlayback(); else startPlayback();
+      });
+
+      /* ---------- reset: back to all quarter rests ---------- */
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        for (var i = 0; i < 16; i++) {
+          state[i] = { type: "r", pitch: 0, pitch2: 0 };
+          renderCell(i);
+          (function (idx) {
+            setTimeout(function () { pop(idx); }, idx * 35);
+          })(i);
+        }
+        updateFavHighlight();
+      });
+
+      /* ---------- favorites: 3 rhythms kept on this device ----------
+         Saved in localStorage so they are still there next time the
+         page opens on the same tablet. Each slot holds all 16 beats
+         (type + both pitches), exactly as placed. */
+      var FAV_KEY = "rizumudukuri2:favorites:v1";
+      var FAV_HINT = "よびだし か ほぞんを えらんでね";
+      var favorites = [null, null, null];
+      var favRow = document.getElementById("favRow");
+      var favMsg = document.getElementById("favMsg");
+      var favUndoBtn = document.getElementById("favUndo");
+      var favSlots = [];
+      var favMsgTimer = null;
+      var favUndoFn = null;
+
+      function validateFavorite(item) {
+        /* older saves are a plain beats array; new ones carry a title */
+        var title = "";
+        var beats = item;
+        if (item && !Array.isArray(item) && Array.isArray(item.b)) {
+          beats = item.b;
+          if (typeof item.t === "string") title = item.t.slice(0, 16);
+        }
+        if (!Array.isArray(beats) || beats.length !== 16) return null;
+        var out = [];
+        for (var i = 0; i < 16; i++) {
+          var b = beats[i];
+          if (!Array.isArray(b) || TYPES.indexOf(b[0]) < 0) return null;
+          var p = Math.floor(Number(b[1]));
+          if (!(p >= 0 && p < PITCH_NAMES.length)) p = 0;
+          /* saves from before the split have no second pitch:
+             both sounds were the same, so keep them the same */
+          var p2 = b.length > 2 ? Math.floor(Number(b[2])) : p;
+          if (!(p2 >= 0 && p2 < PITCH_NAMES.length)) p2 = p;
+          out.push({ type: b[0], pitch: p, pitch2: p2 });
+        }
+        return { title: title, beats: out };
+      }
+      function loadFavorites() {
+        try {
+          var data = JSON.parse(window.localStorage.getItem(FAV_KEY) || "null");
+          if (!Array.isArray(data)) return;
+          for (var i = 0; i < 3; i++) favorites[i] = validateFavorite(data[i]);
+        } catch (err) { /* storage unavailable: favorites last for this visit only */ }
+      }
+      function persistFavorites() {
+        try {
+          window.localStorage.setItem(FAV_KEY, JSON.stringify(
+            favorites.map(function (f) {
+              return f ? {
+                t: f.title,
+                b: f.beats.map(function (b) { return [b.type, b.pitch, b.pitch2]; })
+              } : null;
+            })
+          ));
+        } catch (err) {}
+      }
+      function snapshotState() {
+        return state.map(function (b) {
+          return { type: b.type, pitch: b.pitch, pitch2: b.pitch2 };
+        });
+      }
+      function applyState(beats) {
+        for (var i = 0; i < 16; i++) {
+          state[i] = { type: beats[i].type, pitch: beats[i].pitch, pitch2: beats[i].pitch2 };
+        }
+        for (var j = 0; j < 16; j++) renderCell(j);
+      }
+      function sameBeats(a, b) {
+        for (var i = 0; i < 16; i++) {
+          if (a[i].type !== b[i].type || a[i].pitch !== b[i].pitch ||
+              a[i].pitch2 !== b[i].pitch2) return false;
+        }
+        return true;
+      }
+      function updateFavHighlight() {
+        if (!favSlots || !favSlots.length) return;
+        favorites.forEach(function (fav, i) {
+          favSlots[i].root.classList.toggle("current", !!fav && sameBeats(fav.beats, state));
+        });
+      }
+      /* dots echo the card language: 1 dot = quarter, 2 = eighths,
+         hollow = rest; higher pitch sits higher */
+      function favPreviewHTML(beats) {
+        var html = '<span class="fav-preview" aria-hidden="true">';
+        for (var g = 0; g < 4; g++) {
+          html += '<span class="fav-group">';
+          for (var k = 0; k < 4; k++) {
+            var b = beats[g * 4 + k];
+            html += '<span class="fav-beat"><span class="fav-dots" style="bottom:1px">';
+            if (b.type === "q") {
+              html += '<i class="q" style="transform:translateY(' +
+                (-b.pitch * 1.8) + 'px)"></i>';
+            } else if (b.type === "e") {
+              html += '<i class="e" style="transform:translateY(' +
+                (-b.pitch * 1.8) + 'px)"></i>' +
+                '<i class="e" style="transform:translateY(' +
+                (-b.pitch2 * 1.8) + 'px)"></i>';
+            } else html += '<i class="r"></i>';
+            html += "</span></span>";
+          }
+          html += "</span>";
+        }
+        return html + "</span>";
+      }
+      function renderFavorites() {
+        favorites.forEach(function (fav, i) {
+          var slot = favSlots[i];
+          slot.root.classList.toggle("empty", !fav);
+          slot.load.disabled = !fav; /* empty slot: nothing to call back */
+          slot.load.setAttribute("aria-label",
+            "おきにいり" + (i + 1) + "を よびだす");
+          slot.save.setAttribute("aria-label", fav
+            ? "おきにいり" + (i + 1) + "を いまのリズムで かきかえる"
+            : "おきにいり" + (i + 1) + "に いまのリズムを ほぞんする");
+          slot.star.textContent = (fav ? "★" : "☆") + (i + 1);
+          slot.titleBtn.style.display = fav ? "" : "none";
+          slot.emptyLabel.style.display = fav ? "none" : "";
+          if (fav) {
+            slot.titleText.textContent = fav.title || "タイトルをつける";
+            slot.titleBtn.classList.toggle("no-title", !fav.title);
+            slot.titleBtn.setAttribute("aria-label",
+              "おきにいり" + (i + 1) + "の タイトルを なおす");
+          }
+          slot.previewWrap.innerHTML = fav ? favPreviewHTML(fav.beats) : "";
+        });
+        updateFavHighlight();
+      }
+      function popFav(i) {
+        var root = favSlots[i].root;
+        root.classList.remove("pop");
+        void root.offsetWidth;
+        root.classList.add("pop");
+      }
+      function showFavMessage(text, undoFn) {
+        favMsg.textContent = text;
+        favMsg.classList.add("feedback");
+        favUndoFn = undoFn || null;
+        favUndoBtn.style.display = undoFn ? "" : "none";
+        if (favMsgTimer) clearTimeout(favMsgTimer);
+        favMsgTimer = setTimeout(function () {
+          favMsg.textContent = FAV_HINT;
+          favMsg.classList.remove("feedback");
+          favUndoBtn.style.display = "none";
+          favUndoFn = null;
+        }, 4500);
+      }
+      favUndoBtn.addEventListener("click", function () {
+        var fn = favUndoFn;
+        showFavMessage("もどしたよ");
+        if (fn) fn();
+      });
+      function saveFavorite(i, overwrite, title) {
+        var prev = favorites[i];
+        favorites[i] = { title: title || "", beats: snapshotState() };
+        persistFavorites();
+        renderFavorites();
+        popFav(i);
+        var ctx = ensureAudio();
+        if (ctx) {
+          tone(783.99, ctx.currentTime, 0.18);
+          tone(1046.5, ctx.currentTime + 0.09, 0.32);
+        }
+        showFavMessage(
+          title
+            ? "「" + title + "」" + (overwrite ? "に かきかえたよ" : "を ほぞんしたよ！")
+            : "おきにいり" + (i + 1) + (overwrite ? "を かきかえたよ" : "に ほぞんしたよ！"),
+          function () {
+            favorites[i] = prev;
+            persistFavorites();
+            renderFavorites();
+          }
+        );
+      }
+      function loadFavorite(i) {
+        var fav = favorites[i];
+        if (!fav) return;
+        var prevState = snapshotState();
+        if (playing) stopPlayback();
+        applyState(fav.beats);
+        for (var j = 0; j < 16; j++) {
+          (function (idx) {
+            setTimeout(function () { pop(idx); }, idx * 30);
+          })(j);
+        }
+        updateFavHighlight();
+        showFavMessage(
+          fav.title ? "「" + fav.title + "」を よびだしたよ"
+                    : "おきにいり" + (i + 1) + "を よびだしたよ",
+          function () {
+            if (playing) stopPlayback();
+            applyState(prevState);
+            updateFavHighlight();
+          });
+        startPlayback();
+      }
+      function setTitle(i, title) {
+        var fav = favorites[i];
+        if (!fav || fav.title === title) return;
+        var prevTitle = fav.title;
+        fav.title = title;
+        persistFavorites();
+        renderFavorites();
+        popFav(i);
+        showFavMessage(
+          title ? "タイトルを「" + title + "」にしたよ" : "タイトルを けしたよ",
+          function () {
+            fav.title = prevTitle;
+            persistFavorites();
+            renderFavorites();
+          }
+        );
+      }
+      /* one dialog for three jobs: ほぞん with an optional title,
+         かきかえ confirmation (only はい replaces a saved favorite,
+         so it cannot disappear by accident), and fixing a title */
+      var confirmOverlay = document.getElementById("confirmOverlay");
+      var confirmStar = document.getElementById("confirmStar");
+      var confirmQuestion = document.getElementById("confirmQuestion");
+      var confirmSub = document.getElementById("confirmSub");
+      var confirmTitleInput = document.getElementById("confirmTitleInput");
+      var confirmCancel = document.getElementById("confirmCancel");
+      var confirmYes = document.getElementById("confirmYes");
+      var pendingDialog = null; /* {kind: "save"|"overwrite"|"title", index} */
+      var confirmReturnFocus = null;
+      function openDialog(kind, i, fromBtn) {
+        var fav = favorites[i];
+        pendingDialog = { kind: kind, index: i };
+        confirmReturnFocus = fromBtn || null;
+        confirmStar.textContent = (fav ? "★" : "☆") + (i + 1);
+        if (kind === "overwrite") {
+          confirmQuestion.textContent = "おきにいりを かきかえていい？";
+          confirmSub.textContent = "まえの おきにいりは きえちゃうよ";
+          confirmYes.textContent = "はい";
+        } else if (kind === "title") {
+          confirmQuestion.textContent = "タイトルを なおす";
+          confirmSub.textContent = "すきな なまえを つけてね";
+          confirmYes.textContent = "きめる";
+        } else {
+          confirmQuestion.textContent = "ほぞんするよ";
+          confirmSub.textContent = "タイトルは なくても いいよ";
+          confirmYes.textContent = "ほぞん";
+        }
+        confirmTitleInput.value = fav ? fav.title : "";
+        confirmOverlay.hidden = false;
+        if (kind === "title") {
+          confirmTitleInput.focus();
+          confirmTitleInput.select();
+        } else if (kind === "overwrite") {
+          confirmCancel.focus(); /* safe side first */
+        } else {
+          confirmYes.focus();
+        }
+      }
+      function closeDialog() {
+        confirmOverlay.hidden = true;
+        pendingDialog = null;
+        if (confirmReturnFocus) confirmReturnFocus.focus();
+        confirmReturnFocus = null;
+      }
+      confirmCancel.addEventListener("click", closeDialog);
+      confirmYes.addEventListener("click", function () {
+        var pending = pendingDialog;
+        var title = confirmTitleInput.value.trim().slice(0, 16);
+        closeDialog();
+        if (!pending) return;
+        if (pending.kind === "title") setTitle(pending.index, title);
+        else saveFavorite(pending.index, pending.kind === "overwrite", title);
+      });
+      confirmTitleInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          confirmYes.click();
+        }
+      });
+      confirmOverlay.addEventListener("click", function (e) {
+        if (e.target === confirmOverlay) closeDialog();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (confirmOverlay.hidden) return;
+        if (e.key === "Escape") {
+          closeDialog();
+        } else if (e.key === "Tab") {
+          /* keep focus inside the dialog */
+          e.preventDefault();
+          var order = [confirmTitleInput, confirmCancel, confirmYes];
+          var at = order.indexOf(document.activeElement);
+          var next = e.shiftKey
+            ? order[(at <= 0 ? order.length : at) - 1]
+            : order[(at + 1) % order.length];
+          next.focus();
+        }
+      });
+      for (var fi = 0; fi < 3; fi++) {
+        (function (i) {
+          var root = document.createElement("div");
+          root.className = "fav-slot empty";
+          var card = document.createElement("div");
+          card.className = "fav-main";
+          var top = document.createElement("div");
+          top.className = "fav-top";
+          var star = document.createElement("span");
+          star.className = "fav-star";
+          var titleBtn = document.createElement("button");
+          titleBtn.type = "button";
+          titleBtn.className = "fav-title-btn";
+          var titleText = document.createElement("span");
+          titleText.className = "fav-title-text";
+          var pencil = document.createElement("span");
+          pencil.className = "fav-pencil";
+          pencil.setAttribute("aria-hidden", "true");
+          pencil.textContent = "✎";
+          titleBtn.appendChild(titleText);
+          titleBtn.appendChild(pencil);
+          titleBtn.addEventListener("click", function () {
+            openDialog("title", i, titleBtn);
+          });
+          var emptyLabel = document.createElement("span");
+          emptyLabel.className = "fav-empty-label";
+          emptyLabel.textContent = "あいてるよ";
+          top.appendChild(star);
+          top.appendChild(titleBtn);
+          top.appendChild(emptyLabel);
+          var previewWrap = document.createElement("div");
+          previewWrap.className = "fav-preview-wrap";
+          var actions = document.createElement("div");
+          actions.className = "fav-actions";
+          var load = document.createElement("button");
+          load.type = "button";
+          load.className = "fav-btn fav-load";
+          load.textContent = "よびだし";
+          load.addEventListener("click", function () {
+            ensureAudio();
+            loadFavorite(i);
+          });
+          var save = document.createElement("button");
+          save.type = "button";
+          save.className = "fav-btn fav-save";
+          save.textContent = "ほぞん";
+          save.addEventListener("click", function () {
+            ensureAudio();
+            /* a saved slot asks かきかえていい？ before replacing */
+            openDialog(favorites[i] ? "overwrite" : "save", i, save);
+          });
+          actions.appendChild(load);
+          actions.appendChild(save);
+          card.appendChild(top);
+          card.appendChild(previewWrap);
+          card.appendChild(actions);
+          root.appendChild(card);
+          favRow.appendChild(root);
+          favSlots.push({
+            root: root, star: star, titleBtn: titleBtn,
+            titleText: titleText, emptyLabel: emptyLabel,
+            previewWrap: previewWrap, load: load, save: save
+          });
+        })(fi);
+      }
+      loadFavorites();
+      renderFavorites();
+
+      /* ---------- tap & drag ---------- */
+      var drag = null; /* {kind, index, type, pitch, pitch2, el, startX, startY, active, ghost, target} */
+
+      function cellUnder(x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el ? el.closest(".cell") : null;
+      }
+
+      function setDropTarget(cell, on) {
+        if (!cell) return;
+        cell.classList.toggle("drop-target", on);
+      }
+
+      function beginDrag(e, kind, index, type, pitch, pitch2, el) {
+        if (drag) return;
+        drag = {
+          kind: kind, index: index, type: type, pitch: pitch, pitch2: pitch2, el: el,
+          startX: e.clientX, startY: e.clientY,
+          active: false, ghost: null, target: null, pointerId: e.pointerId
+        };
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+
+      function moveDrag(e) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        var dx = e.clientX - drag.startX;
+        var dy = e.clientY - drag.startY;
+        if (!drag.active) {
+          if (Math.hypot(dx, dy) < 10) return;
+          drag.active = true;
+          drag.el.classList.add("drag-source");
+          var ghost = document.createElement("div");
+          ghost.className = "ghost";
+          ghost.dataset.type = drag.type;
+          /* a card lands at ド; a dragged ○ keeps its pitches */
+          ghost.innerHTML = cellInner({
+            type: drag.type,
+            pitch: drag.kind === "chip" ? 0 : drag.pitch,
+            pitch2: drag.kind === "chip" ? 0 : drag.pitch2
+          });
+          document.body.appendChild(ghost);
+          drag.ghost = ghost;
+        }
+        drag.ghost.style.transform =
+          "translate(" + (e.clientX - 56) + "px," + (e.clientY - 56) + "px) scale(1.05)";
+        var target = cellUnder(e.clientX, e.clientY);
+        if (target !== drag.target) {
+          setDropTarget(drag.target, false);
+          drag.target = target;
+          setDropTarget(target, true);
+        }
+      }
+
+      function previewChip(type) {
+        var chip = chips[type];
+        chip.classList.remove("bounce");
+        void chip.offsetWidth;
+        chip.classList.add("bounce");
+        var heads = chip.querySelectorAll(".head");
+        var beatMs = 60000 / tempoValue();
+        var n = SUBS[type];
+        blip(type, 0, 0);
+        var restPath = chip.querySelector(".rest-path");
+        if (restPath) {
+          restPath.classList.add("lit");
+          setTimeout(function () { restPath.classList.remove("lit"); }, beatMs * 0.85);
+        }
+        for (var i = 0; i < n; i++) {
+          (function (sub) {
+            setTimeout(function () {
+              heads.forEach(function (h) { h.classList.remove("lit"); });
+              if (heads[sub]) heads[sub].classList.add("lit");
+              setTimeout(function () {
+                if (heads[sub]) heads[sub].classList.remove("lit");
+              }, beatMs / n * 0.85);
+            }, (beatMs / n) * sub);
+          })(i);
+        }
+      }
+
+      function endDrag(e, cancelled) {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        var d = drag;
+        drag = null;
+        d.el.classList.remove("drag-source");
+        setDropTarget(d.target, false);
+        if (d.ghost) d.ghost.remove();
+        if (cancelled) return;
+
+        if (!d.active) {
+          /* plain tap: for an 8th note, which half was tapped
+             decides which of its two sounds steps up */
+          if (d.kind === "cell") {
+            var rect = d.el.getBoundingClientRect();
+            tapCell(d.index, e.clientX >= rect.left + rect.width / 2 ? 1 : 0);
+          } else {
+            selectType(d.type);
+            previewChip(d.type);
+          }
+          return;
+        }
+
+        /* dropped */
+        var target = cellUnder(e.clientX, e.clientY);
+        if (!target) return;
+        var ti = Number(target.dataset.index);
+        if (d.kind === "chip") {
+          selectType(d.type);
+          setCell(ti, d.type);
+        } else {
+          /* swap the two beats, pitches and all */
+          var di = d.index;
+          var tj = ti;
+          if (di !== tj) {
+            var tmp = state[di];
+            state[di] = state[tj];
+            state[tj] = tmp;
+              renderBeat(di);
+            renderBeat(tj);
+            pop(di);
+            pop(tj);
+            blip(state[tj].type, state[tj].pitch, state[tj].pitch2);
+          } else {
+            pop(ti);
+          }
+        }
+      }
+
+      cells.forEach(function (cell, i) {
+        cell.addEventListener("pointerdown", function (e) {
+          ensureAudio();
+          beginDrag(e, "cell", i, state[i].type, state[i].pitch, state[i].pitch2, cell);
+        });
+        cell.addEventListener("pointermove", moveDrag);
+        cell.addEventListener("pointerup", function (e) { endDrag(e, false); });
+        cell.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+        cell.addEventListener("click", function (e) {
+          /* keyboard: Enter steps the left sound, Shift+Enter the right */
+          if (e.detail === 0) tapCell(i, e.shiftKey ? 1 : 0);
+        });
+        cell.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      });
+
+      TYPES.forEach(function (type) {
+        var chip = chips[type];
+        chip.addEventListener("pointerdown", function (e) {
+          ensureAudio();
+          beginDrag(e, "chip", -1, type, 0, 0, chip);
+        });
+        chip.addEventListener("pointermove", moveDrag);
+        chip.addEventListener("pointerup", function (e) { endDrag(e, false); });
+        chip.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+        chip.addEventListener("click", function (e) {
+          if (e.detail === 0) { /* keyboard */
+            selectType(type);
+            previewChip(type);
+          }
+        });
+        chip.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      });
+    </script>
+  </body>
+</html>
