@@ -11,8 +11,8 @@
       html, body { height: 100%; }
       body {
         font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
-        background-color: #f4f9fd;
-        color: #33475b;
+        background-color: #ffffff;
+        color: #222222;
         overflow: hidden;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         -webkit-user-select: none;
@@ -59,7 +59,7 @@
         display: flex;
         flex-direction: row;
         gap: clamp(8px, 1vw, 14px);
-        background: rgba(222, 201, 164, .38);
+        background: #e2e2e2;
         border-radius: 999px;
         padding: clamp(6px, .9vw, 10px);
       }
@@ -74,7 +74,7 @@
         background: #fff;
         display: grid;
         place-items: center;
-        box-shadow: 0 2px 8px rgba(176, 138, 84, .35);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
         z-index: 2;
         pointer-events: none;
       }
@@ -95,12 +95,12 @@
       .top-label.repeat {
         bottom: calc(100% + 20px);
         font-size: clamp(16px, 2vw, 21px);
-        color: #96742f;
+        color: #333333;
       }
       .top-label.change {
         bottom: calc(100% + 6px);
         font-size: clamp(19px, 2.2vw, 24px);
-        color: #527fa5;
+        color: #222222;
       }
       .top-label.change rt {
         font-size: .5em;
@@ -113,10 +113,10 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: clamp(5px, .7vw, 9px);
-        background: rgba(255, 255, 255, .72);
+        background: #f1f1f1;
         border-radius: 999px;
         padding: clamp(7px, 1vw, 11px);
-        box-shadow: 0 2px 10px rgba(90, 130, 170, .10);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .10);
       }
 
       /* ---------- unit labels under the row ---------- */
@@ -144,11 +144,11 @@
         opacity: .5;
       }
       .group-label span { white-space: nowrap; }
-      .group-label.small { color: #96742f; }
+      .group-label.small { color: #333333; }
       .group-label.large {
         grid-column: 2 / 4;
         align-items: flex-start;
-        color: #527fa5;
+        color: #222222;
       }
       .group-label.large::before { width: 97%; align-self: center; }
       /* the words sit under group 3, the arrow carries on to group 4 */
@@ -168,7 +168,7 @@
         min-height: 44px;
       }
       .cell:focus-visible { outline: none; }
-      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #fff, 0 0 0 7px #444444; }
       .circle {
         width: 100%;
         aspect-ratio: 1;
@@ -179,17 +179,17 @@
         transition: background-color .18s, border-color .18s, transform .15s, box-shadow .15s;
       }
       .circle svg { width: 80%; height: 80%; display: block; pointer-events: none; }
-      .cell[data-type="q"] .circle { background: #d3e7f5; border-color: #93c2e2; }
-      .cell[data-type="e"] .circle { background: #f4ecda; border-color: #dec9a4; }
-      .cell[data-type="r"] .circle { background: #edf1f4; border-color: #bccdd8; }
+      .cell[data-type="q"] .circle { background: #f7f7f7; border-color: #8c8c8c; }
+      .cell[data-type="e"] .circle { background: #e4e4e4; border-color: #666666; }
+      .cell[data-type="r"] .circle { background: #ededed; border-color: #c2c2c2; }
 
       .cell.playing .circle {
         transform: scale(1.09);
-        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #e0b96f, 0 8px 18px rgba(201, 154, 74, .35);
+        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #222222, 0 8px 18px rgba(0, 0, 0, .25);
       }
       .cell.drop-target .circle {
         transform: scale(1.12);
-        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #7fabce;
+        box-shadow: 0 0 0 4px #fff, 0 0 0 8px #444444;
       }
       .cell.drag-source .circle { opacity: .35; transform: scale(.92); }
 
@@ -201,9 +201,9 @@
       .cell.pop .circle { animation: pop .32s ease; }
 
       .head { transition: fill .06s; }
-      .head.lit { fill: #cf8a2e !important; }
+      .head.lit { fill: #000000 !important; }
       .rest-path { transition: fill .06s; }
-      .rest-path.lit, .cell.playing .rest-path { fill: #cf8a2e !important; }
+      .rest-path.lit, .cell.playing .rest-path { fill: #000000 !important; }
 
       /* ---------- palette ---------- */
       .side {
@@ -230,23 +230,23 @@
         flex-direction: column;
         align-items: center;
         gap: 2px;
-        box-shadow: 0 3px 0 rgba(90, 130, 170, .18);
+        box-shadow: 0 3px 0 rgba(0, 0, 0, .15);
         transition: transform .12s;
         min-height: 44px;
       }
       .chip:active { transform: scale(.96); }
-      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #444444; }
       .chip svg { height: clamp(52px, 9dvh, 72px); width: auto; display: block; pointer-events: none; }
-      .chip[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
-      .chip[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
-      .chip[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
+      .chip[data-type="q"] { background: #f7f7f7; border-color: #8c8c8c; }
+      .chip[data-type="e"] { background: #e4e4e4; border-color: #666666; }
+      .chip[data-type="r"] { background: #ededed; border-color: #c2c2c2; }
       .chip.drag-source { opacity: .4; }
       .dots { display: flex; gap: 5px; height: 8px; align-items: center; pointer-events: none; }
       .dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
-      .chip[data-type="q"] .dots i { background: #4a86b8; }
-      .chip[data-type="e"] .dots i { background: #b08a54; }
+      .chip[data-type="q"] .dots i { background: #4d4d4d; }
+      .chip[data-type="e"] .dots i { background: #2b2b2b; }
       .chip[data-type="r"] .dots i.hollow {
-        background: transparent; border: 2px solid #7e97a9; width: 8px; height: 8px;
+        background: transparent; border: 2px solid #999999; width: 8px; height: 8px;
       }
 
       @keyframes chip-bounce {
@@ -275,18 +275,18 @@
         transition: transform .12s;
       }
       .round-btn:active { transform: scale(.92); }
-      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #7fabce; }
+      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px #444444; }
       .round-btn svg { display: block; pointer-events: none; }
       #playBtn {
         width: 76px; height: 76px;
-        background: #6f9fc6;
-        box-shadow: 0 5px 0 #527fa5, 0 10px 20px rgba(82, 127, 165, .35);
+        background: #2b2b2b;
+        box-shadow: 0 5px 0 #333333, 0 10px 20px rgba(0, 0, 0, .30);
       }
-      #playBtn:active { box-shadow: 0 2px 0 #527fa5; }
+      #playBtn:active { box-shadow: 0 2px 0 #333333; }
       .small-btn {
         width: 56px; height: 56px;
         background: #ffffff;
-        box-shadow: 0 3px 0 rgba(90, 130, 170, .22);
+        box-shadow: 0 3px 0 rgba(0, 0, 0, .16);
       }
       .tempo {
         flex: 1;
@@ -306,22 +306,22 @@
         cursor: pointer;
       }
       input[type="range"]::-webkit-slider-runnable-track {
-        height: 10px; border-radius: 999px; background: #d3e4f1;
+        height: 10px; border-radius: 999px; background: #d4d4d4;
       }
       input[type="range"]::-webkit-slider-thumb {
         -webkit-appearance: none;
         width: 30px; height: 30px; border-radius: 50%;
-        background: #fff; border: 4px solid #7fabce;
+        background: #fff; border: 4px solid #888888;
         margin-top: -10px;
-        box-shadow: 0 2px 6px rgba(90, 130, 170, .3);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
       }
       input[type="range"]::-moz-range-track {
-        height: 10px; border-radius: 999px; background: #d3e4f1;
+        height: 10px; border-radius: 999px; background: #d4d4d4;
       }
       input[type="range"]::-moz-range-thumb {
         width: 22px; height: 22px; border-radius: 50%;
-        background: #fff; border: 4px solid #7fabce;
-        box-shadow: 0 2px 6px rgba(90, 130, 170, .3);
+        background: #fff; border: 4px solid #888888;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
       }
 
       /* drag ghost */
@@ -335,13 +335,13 @@
         border: 3px solid;
         pointer-events: none;
         z-index: 50;
-        box-shadow: 0 14px 28px rgba(60, 90, 130, .30);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, .30);
         will-change: transform;
       }
       .ghost svg { width: 80%; height: 80%; display: block; }
-      .ghost[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
-      .ghost[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
-      .ghost[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
+      .ghost[data-type="q"] { background: #f7f7f7; border-color: #8c8c8c; }
+      .ghost[data-type="e"] { background: #e4e4e4; border-color: #666666; }
+      .ghost[data-type="r"] { background: #ededed; border-color: #c2c2c2; }
 
       /* narrow screens: the pair takes the top row, groups 3-4 sit
          side by side below it, labels side by side under those */
@@ -396,7 +396,7 @@
 
         <section class="controls">
           <button class="round-btn small-btn" id="resetBtn" type="button" aria-label="ぜんぶ 4ぶきゅうふにもどす">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5b84a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#444444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/>
             </svg>
           </button>
@@ -412,8 +412,8 @@
 
           <div class="tempo">
             <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
-              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#33383e"/>
-              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#33383e"/>
+              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#1a1a1a"/>
+              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#1a1a1a"/>
             </svg>
             <input type="range" id="tempo" min="60" max="150" step="2" value="96" aria-label="はやさ" />
           </div>
@@ -426,7 +426,7 @@
 
       var TYPES = ["q", "e", "r"];
       var SUBS = { q: 1, e: 2, r: 0 }; /* r = quarter rest: one silent beat */
-      var NOTE_COLOR = { q: "#33383e", e: "#33383e", r: "#33383e" }; /* notes & rests: dark gray, near black */
+      var NOTE_COLOR = { q: "#1a1a1a", e: "#1a1a1a", r: "#1a1a1a" }; /* notes & rests: dark gray, near black */
       var LABEL = { q: "4ぶおんぷ", e: "8ぶおんぷ", r: "4ぶきゅうふ" };
 
       /* 16 beats: 4 sets of 4, all quarter rests to start. */
@@ -534,7 +534,7 @@
       badge.setAttribute("aria-hidden", "true");
       badge.innerHTML =
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="#b08a54" stroke-width="2.4" stroke-linecap="round" ' +
+        'stroke="#2b2b2b" stroke-width="2.4" stroke-linecap="round" ' +
         'stroke-linejoin="round">' +
         '<path d="M17 3.5 20.5 7 17 10.5"/>' +
         '<path d="M20.5 7H8a4 4 0 0 0-4 4v1"/>' +
