@@ -324,6 +324,375 @@
         box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
       }
 
+
+      /* ---------- instrument choice: tambourine / snare / bells ---------- */
+      .instruments {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(8px, 2.4vw, 16px);
+        width: 100%;
+      }
+      .inst-btn {
+        appearance: none;
+        min-height: 56px;
+        border: 3px solid #a8a8a8;
+        border-radius: 999px;
+        background: #f7f7f7;
+        color: #222222;
+        font-family: inherit;
+        font-size: clamp(15px, 2.6vw, 21px);
+        font-weight: 700;
+        letter-spacing: .04em;
+        white-space: nowrap;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 4px 6px 5px;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, .18);
+        transition: transform .12s, background-color .15s, color .15s, border-color .15s;
+      }
+      .inst-btn svg { flex: none; display: block; pointer-events: none; }
+      .inst-btn:active { transform: scale(.96); }
+      .inst-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #444444;
+      }
+      /* the chosen instrument is filled black, like よびだし */
+      .inst-btn[aria-pressed="true"] {
+        background: #2b2b2b;
+        border-color: #333333;
+        color: #ffffff;
+        box-shadow: 0 3px 0 #333333;
+      }
+
+      /* ---------- favorites: 3 slots saved on this device ---------- */
+      .favorites {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .fav-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+        padding: 0 4px;
+      }
+      .fav-title {
+        font-size: clamp(18px, 2.3vw, 24px);
+        font-weight: 700;
+        letter-spacing: .06em;
+        color: #222222;
+        white-space: nowrap;
+      }
+      .fav-msg {
+        font-size: clamp(15px, 2vw, 20px);
+        font-weight: 700;
+        color: #666666;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fav-msg.feedback { color: #333333; }
+      .fav-undo {
+        appearance: none;
+        border: 2px solid #c2c2c2;
+        background: #ffffff;
+        color: #333333;
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 4px 16px 5px;
+        border-radius: 999px;
+        cursor: pointer;
+        flex: none;
+        min-height: 38px;
+      }
+      .fav-undo:active { transform: scale(.95); }
+      .fav-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(10px, 2vw, 20px);
+      }
+      .fav-slot { position: relative; min-width: 0; }
+      .fav-main {
+        width: 100%;
+        height: clamp(128px, 17dvh, 156px);
+        border: 3px solid #bcbcbc;
+        border-radius: 24px;
+        background: #ffffff;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, .14);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 10px 12px 12px;
+        transition: box-shadow .15s, border-color .15s;
+      }
+      .fav-btn:focus-visible, .fav-title-btn:focus-visible, .fav-undo:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #444444;
+      }
+      .fav-slot.empty .fav-main {
+        border-style: dashed;
+        border-color: #c2c2c2;
+        background: #fafafa;
+        box-shadow: none;
+      }
+      /* ring when the board matches this favorite */
+      .fav-slot.current .fav-main {
+        border-color: #222222;
+        box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #222222;
+      }
+      .fav-top {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 2px;
+      }
+      /* the title itself is the button for fixing it later */
+      .fav-title-btn {
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(0, 0, 0, .06);
+        border: none;
+        border-radius: 12px;
+        padding: 3px 10px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: #222222;
+        text-align: left;
+        cursor: pointer;
+        transition: transform .12s;
+      }
+      .fav-title-btn:active { transform: scale(.98); }
+      .fav-title-btn.no-title { color: #666666; font-size: 16px; }
+      .fav-title-text {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fav-pencil { flex: none; color: #4d4d4d; font-size: 16px; }
+      .fav-preview-wrap { height: 30px; display: flex; flex: none; }
+      .fav-star {
+        flex: none;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #4d4d4d;
+        pointer-events: none;
+      }
+      .fav-slot.empty .fav-star { color: #999999; }
+      .fav-empty-label {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        color: #666666;
+        pointer-events: none;
+      }
+      /* the two choices inside every slot: よびだし brings the
+         favorite back, ほぞん puts the current rhythm in */
+      .fav-actions { display: flex; gap: 8px; }
+      .fav-btn {
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        min-height: 50px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: clamp(11px, 2.6vw, 20px);
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        padding: 2px 0 3px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s;
+      }
+      .fav-btn:active:not(:disabled) { transform: scale(.96); }
+      .fav-load {
+        border: 3px solid #333333;
+        background: #2b2b2b;
+        color: #ffffff;
+        box-shadow: 0 3px 0 #333333;
+      }
+      .fav-load:active:not(:disabled) { box-shadow: 0 1px 0 #333333; }
+      /* empty slot: nothing to call back yet */
+      .fav-load:disabled {
+        border-color: #d4d4d4;
+        background: #ededed;
+        color: #666666;
+        box-shadow: none;
+        cursor: default;
+      }
+      .fav-save {
+        border: 3px solid #a8a8a8;
+        background: #f7f7f7;
+        color: #222222;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, .18);
+      }
+      .fav-save:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+      /* mini preview: one dot per beat (two for 8ths, hollow for rests) */
+      .fav-preview {
+        flex: 1;
+        align-self: stretch;
+        display: flex;
+        pointer-events: none;
+      }
+      .fav-group { flex: 1; display: flex; }
+      .fav-group + .fav-group { margin-left: 9px; }
+      .fav-beat { flex: 1; position: relative; }
+      .fav-dots {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 1px;
+      }
+      .fav-dots i {
+        display: block;
+        aspect-ratio: 1;
+        border-radius: 50%;
+      }
+      .fav-dots i.q { width: min(12px, 85%); background: #4d4d4d; }
+      .fav-dots i.e { width: min(8px, 42%); background: #2b2b2b; }
+      .fav-dots i.r {
+        width: min(11px, 75%);
+        background: transparent;
+        border: 2px solid #999999;
+      }
+      .fav-slot.pop .fav-main { animation: pop .32s ease; }
+
+      /* overwrite confirmation: replacing a favorite only happens
+         after pressing ほぞん on a saved slot and answering はい */
+      .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: start center;
+        padding: max(24px, 10dvh) 20px 20px;
+        background: rgba(0, 0, 0, .45);
+      }
+      .confirm-overlay[hidden] { display: none; }
+      .confirm-card {
+        width: min(92vw, 420px);
+        background: #ffffff;
+        border: 3px solid #bcbcbc;
+        border-radius: 28px;
+        padding: 26px 26px 24px;
+        text-align: center;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, .30);
+        animation: pop .28s ease;
+      }
+      .confirm-star {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #4d4d4d;
+      }
+      .confirm-question {
+        margin-top: 6px;
+        font-size: clamp(21px, 5.4vw, 28px);
+        font-weight: 700;
+        line-height: 1.45;
+        white-space: nowrap;
+        color: #222222;
+      }
+      .confirm-sub {
+        margin-top: 6px;
+        font-size: clamp(14px, 3.6vw, 17px);
+        font-weight: 700;
+        color: #666666;
+      }
+      .confirm-title-row {
+        margin-top: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+      }
+      .confirm-title-row label {
+        flex: none;
+        font-size: 15px;
+        font-weight: 700;
+        color: #444444;
+      }
+      .confirm-title-row input {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        border: 3px solid #bcbcbc;
+        border-radius: 16px;
+        padding: 0 14px;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: #222222;
+        background: #ffffff;
+        outline: none;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      .confirm-title-row input::placeholder {
+        color: #777777;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .confirm-title-row input:focus {
+        border-color: #2b2b2b;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, .18);
+      }
+      .confirm-btns {
+        margin-top: 20px;
+        display: flex;
+        gap: 14px;
+      }
+      .confirm-btns button {
+        appearance: none;
+        flex: 1;
+        min-height: 58px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 21px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform .12s;
+      }
+      .confirm-btns button:active { transform: scale(.95); }
+      .confirm-btns button:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #444444;
+      }
+      #confirmCancel {
+        border: 3px solid #c2c2c2;
+        background: #ededed;
+        color: #333333;
+      }
+      #confirmYes {
+        border: 3px solid #333333;
+        background: #2b2b2b;
+        color: #ffffff;
+        box-shadow: 0 4px 0 #333333;
+      }
+
       /* drag ghost */
       .ghost {
         position: fixed;
@@ -346,22 +715,47 @@
       /* narrow screens: the pair takes the top row, groups 3-4 sit
          side by side below it, labels side by side under those */
       @media (max-width: 640px) {
-        .app { gap: 14px; padding: 14px 10px; }
+        .app { gap: 10px; padding: 12px 10px; }
+        .board-wrap { padding-top: 44px; }
+        .side { gap: 10px; }
+        .inst-btn { min-height: 50px; font-size: 15px; gap: 4px; }
+        .inst-btn svg { width: 21px; height: 21px; }
         /* extra row gap leaves room for 変化 above group 3 */
-        .board { grid-template-columns: 1fr 1fr; row-gap: 48px; }
+        .board { grid-template-columns: 1fr 1fr; row-gap: 42px; }
         .pair { grid-column: 1 / -1; }
         .group-labels { grid-template-columns: 1fr 1fr; font-size: 15px; }
         .group-label.large { grid-column: auto; align-items: center; }
         .group-label.large span { margin-left: 0; transform: none; }
         .side { width: 96vw; }
-        .chip svg { height: 48px; }
-        #playBtn { width: 64px; height: 64px; }
+        .chip svg { height: 42px; }
+        #playBtn { width: 60px; height: 60px; }
         .small-btn { width: 50px; height: 50px; }
+        .fav-row { gap: 6px; }
+        .fav-main { height: 116px; padding: 7px 6px; }
+        .fav-star { font-size: 13px; }
+        .fav-empty-label { font-size: 12.5px; }
+        .fav-msg { font-size: 12.5px; }
+        .fav-preview-wrap { height: 18px; }
+        .fav-title-btn { font-size: 12.5px; padding: 2px 5px; gap: 3px; }
+        .fav-title-btn.no-title { font-size: 11.5px; }
+        /* narrow slots: let the title wrap to two lines */
+        .fav-title-text {
+          white-space: normal;
+          line-height: 1.2;
+          overflow-wrap: anywhere;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+        }
+        .fav-pencil { font-size: 11px; }
+        .fav-actions { gap: 5px; }
+        .fav-btn { min-height: 44px; border-width: 2px; }
+        .fav-title { font-size: 17px; }
       }
 
       /* short landscape (phone sideways / small window): board left, tools right */
       @media (orientation: landscape) and (max-height: 560px) {
-        .app { flex-direction: row; gap: 18px; }
+        .app { flex-direction: row; gap: 14px; padding: 8px 12px; }
         .board-wrap { width: min(68vw, 760px); padding-top: 44px; }
         .top-label.repeat { font-size: 15px; bottom: calc(100% + 18px); }
         .top-label.change { font-size: 17px; }
@@ -373,11 +767,54 @@
         .dots { flex-direction: column; height: auto; }
         .controls { flex-wrap: wrap; justify-content: center; }
         .tempo { order: 3; flex-basis: 100%; }
+        .side { gap: 5px; }
+        .palette { gap: 6px; }
+        .chip { padding: 2px 6px; }
+        .chip svg { height: 22px; }
+        .instruments { gap: 6px; }
+        .inst-btn {
+          min-height: 34px; border-width: 2px; gap: 3px;
+          font-size: clamp(10px, 1.7vw, 13px); padding: 2px 2px 3px;
+        }
+        .inst-btn svg { width: 16px; height: 16px; }
+        .controls { gap: 12px; }
+        #playBtn { width: 44px; height: 44px; }
+        .small-btn { width: 38px; height: 38px; }
+        input[type="range"] { height: 20px; }
+        .favorites { gap: 6px; }
+        .fav-head { min-height: 20px; }
+        .fav-title { font-size: 15px; }
+        .fav-msg { font-size: 11.5px; }
+        .fav-undo { min-height: 26px; font-size: 13px; padding: 2px 10px 3px; }
+        .fav-main { height: auto; padding: 5px; gap: 4px; }
+        .fav-top { min-height: 22px; }
+        .fav-star { font-size: 13px; }
+        .fav-title-btn { min-height: 22px; font-size: 12px; padding: 1px 5px; }
+        .fav-title-btn.no-title { font-size: 11px; }
+        .fav-preview-wrap, .fav-empty-label { display: none; }
+        /* the side column is narrow here: stack the two choices */
+        .fav-actions { flex-direction: column; gap: 4px; }
+        .fav-btn {
+          min-height: 26px;
+          border-width: 2px;
+          font-size: clamp(10px, 1.7vw, 12.5px);
+        }
+      }
+
+      /* short portrait screens: shrink a little so favorites fit too */
+      @media (orientation: portrait) and (max-height: 700px) {
+        .app { gap: 10px; }
+        .side { gap: 10px; }
+        .chip svg { height: 44px; }
+        #playBtn { width: 60px; height: 60px; }
+        .fav-main { height: 118px; }
+        .fav-preview-wrap { height: 18px; }
+        .fav-btn { min-height: 42px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .cell.pop .circle, .chip.bounce { animation: none; }
-        .circle, .chip, .round-btn { transition: none; }
+        .cell.pop .circle, .chip.bounce, .fav-slot.pop .fav-main, .confirm-card { animation: none; }
+        .circle, .chip, .round-btn, .fav-btn, .fav-title-btn, .inst-btn, .confirm-btns button { transition: none; }
       }
     </style>
   </head>
@@ -393,6 +830,40 @@
 
       <div class="side">
         <section class="palette" id="palette" aria-label="おんぷときゅうふ"></section>
+
+        <section class="instruments" id="instruments" aria-label="おとの しゅるい">
+          <button class="inst-btn" type="button" data-inst="tambourine" aria-pressed="true" aria-label="タンバリンの おと">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.6"/>
+              <circle cx="12" cy="3.4" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="19.4" cy="8.2" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="19.4" cy="15.8" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="12" cy="20.6" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="4.6" cy="15.8" r="1.7" fill="currentColor" stroke="none"/>
+              <circle cx="4.6" cy="8.2" r="1.7" fill="currentColor" stroke="none"/>
+            </svg>
+            タンバリン
+          </button>
+          <button class="inst-btn" type="button" data-inst="snare" aria-pressed="false" aria-label="こたいこの おと">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="7" rx="8.6" ry="3"/>
+              <path d="M3.4 7v9c0 1.7 3.9 3 8.6 3s8.6-1.3 8.6-3V7"/>
+              <path d="M3.8 15.5 12 18l8.2-2.5" stroke-linecap="round"/>
+            </svg>
+            こたいこ
+          </button>
+          <button class="inst-btn" type="button" data-inst="suzu" aria-pressed="false" aria-label="すずの おと">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <circle cx="8.5" cy="9" r="5"/>
+              <circle cx="16" cy="15.5" r="5"/>
+              <path d="M5.8 12.6 8.5 9l2.7 3.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13.3 19.1 16 15.5l2.7 3.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="8.5" cy="13.2" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="16" cy="19.7" r="1.15" fill="currentColor" stroke="none"/>
+            </svg>
+            すず
+          </button>
+        </section>
 
         <section class="controls">
           <button class="round-btn small-btn" id="resetBtn" type="button" aria-label="ぜんぶ 4ぶきゅうふにもどす">
@@ -418,8 +889,35 @@
             <input type="range" id="tempo" min="60" max="150" step="2" value="96" aria-label="はやさ" />
           </div>
         </section>
+
+        <section class="favorites" aria-label="おきにいり">
+          <div class="fav-head">
+            <span class="fav-title">★ おきにいり</span>
+            <span class="fav-msg" id="favMsg" aria-live="polite">よびだし か ほぞんを えらんでね</span>
+            <button class="fav-undo" id="favUndo" type="button" style="display:none">もどす</button>
+          </div>
+          <div class="fav-row" id="favRow"></div>
+        </section>
       </div>
     </main>
+
+    <div class="confirm-overlay" id="confirmOverlay" hidden>
+      <div class="confirm-card" role="alertdialog" aria-modal="true"
+           aria-labelledby="confirmQuestion" aria-describedby="confirmSub">
+        <div class="confirm-star" id="confirmStar" aria-hidden="true">★1</div>
+        <p class="confirm-question" id="confirmQuestion">おきにいりを かきかえていい？</p>
+        <p class="confirm-sub" id="confirmSub">まえの おきにいりは きえちゃうよ</p>
+        <div class="confirm-title-row">
+          <label for="confirmTitleInput">タイトル</label>
+          <input id="confirmTitleInput" type="text" maxlength="16"
+                 placeholder="いれなくても いいよ" autocomplete="off" />
+        </div>
+        <div class="confirm-btns">
+          <button id="confirmCancel" type="button">やめる</button>
+          <button id="confirmYes" type="button">はい</button>
+        </div>
+      </div>
+    </div>
 
     <script>
       "use strict";
@@ -587,6 +1085,7 @@
         renderPair(i);
         popPair(i);
         blip(type, 0, true);
+        updateFavHighlight();
       }
 
       /* ---------- sound ---------- */
@@ -599,21 +1098,116 @@
         if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
         return audioCtx;
       }
-      function clap(when, accent) {
-        var ctx = audioCtx;
-        if (!ctx) return;
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = "sine";
-        var f = accent ? 1250 : 950;
-        osc.frequency.setValueAtTime(f, when);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.45, when + 0.09);
-        gain.gain.setValueAtTime(accent ? 0.55 : 0.38, when);
-        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.11);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(when);
-        osc.stop(when + 0.13);
+      /* ---------- instrument sounds, synthesized on the spot ----------
+         tambourine / snare (こたいこ) / suzu bells, all made with
+         Web Audio so they ring with no external files. */
+      var instrument = "tambourine";
+      var noiseBuffer = null;
+      var masterGain = null;
+      function audioOut() {
+        if (!masterGain) {
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+          masterGain.connect(audioCtx.destination);
+        }
+        return masterGain;
       }
+      function noiseSource() {
+        if (!noiseBuffer) {
+          var len = audioCtx.sampleRate; /* one second of white noise */
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          var data = noiseBuffer.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        var src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        src.loop = true;
+        return src;
+      }
+      function noiseHit(when, filterType, freq, q, peak, decay) {
+        var src = noiseSource();
+        var filter = audioCtx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.value = freq;
+        filter.Q.value = q;
+        var gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(peak, when);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + decay);
+        src.connect(filter).connect(gain).connect(audioOut());
+        src.start(when);
+        src.stop(when + decay + 0.05);
+      }
+      function partial(when, freq, peak, decay) {
+        var osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        var gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(peak, when);
+        gain.gain.exponentialRampToValueAtTime(0.0005, when + decay);
+        osc.connect(gain).connect(audioOut());
+        osc.start(when);
+        osc.stop(when + decay + 0.05);
+      }
+      function tambourineHit(when, accent) {
+        var v = accent ? 1 : 0.72;
+        noiseHit(when, "bandpass", 6800, 0.7, 0.42 * v, 0.16);
+        var jingles = [5230, 6790, 8410, 10270];
+        for (var i = 0; i < jingles.length; i++) {
+          partial(when + i * 0.004, jingles[i], 0.075 * v, 0.28);
+        }
+        /* a little shake after the hit */
+        noiseHit(when + 0.045, "bandpass", 7600, 0.9, 0.16 * v, 0.12);
+        partial(when + 0.045, 7310, 0.045 * v, 0.2);
+      }
+      function snareHit(when, accent) {
+        var v = accent ? 1 : 0.72;
+        noiseHit(when, "bandpass", 1900, 0.65, 0.55 * v, 0.13);
+        noiseHit(when, "highpass", 4200, 0.7, 0.22 * v, 0.07);
+        var osc = audioCtx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(196, when);
+        osc.frequency.exponentialRampToValueAtTime(124, when + 0.09);
+        var gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.5 * v, when);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.1);
+        osc.connect(gain).connect(audioOut());
+        osc.start(when);
+        osc.stop(when + 0.14);
+      }
+      function suzuHit(when, accent) {
+        var v = accent ? 1 : 0.72;
+        var bells = [7390, 9180, 11170, 13390];
+        /* three tiny shakes, each a little softer */
+        var shakes = [[0, 1], [0.028, 0.62], [0.058, 0.4]];
+        for (var k = 0; k < shakes.length; k++) {
+          var t = when + shakes[k][0];
+          var sv = v * shakes[k][1];
+          for (var i = 0; i < bells.length; i++) {
+            partial(t + i * 0.003, bells[i], 0.055 * sv, 0.34);
+          }
+          noiseHit(t, "highpass", 8200, 0.7, 0.13 * sv, 0.05);
+        }
+      }
+      function clap(when, accent) {
+        if (!audioCtx) return;
+        if (instrument === "snare") snareHit(when, accent);
+        else if (instrument === "suzu") suzuHit(when, accent);
+        else tambourineHit(when, accent);
+      }
+      var instBtns = document.querySelectorAll(".inst-btn");
+      instBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          instrument = btn.dataset.inst;
+          instBtns.forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          var ctx = ensureAudio();
+          if (ctx) { /* let them hear the chosen sound right away */
+            clap(ctx.currentTime, true);
+            clap(ctx.currentTime + 0.22, false);
+          }
+        });
+      });
       /* one beat of a note type, starting after delaySec; lights heads in hostEl */
       function blip(type, delaySec, single) {
         var n = SUBS[type];
@@ -707,7 +1301,341 @@
             setTimeout(function () { pop(idx); }, idx * 35);
           })(i);
         }
+        updateFavHighlight();
       });
+
+      /* ---------- favorites: 3 rhythms kept on this device ----------
+         Saved in localStorage so they are still there next time the
+         page opens on the same tablet. Each slot holds all 16 beats
+         exactly as placed (group 2 is the repeat of group 1). */
+      var FAV_KEY = "rizumudukuri:favorites:v1";
+      var FAV_HINT = "よびだし か ほぞんを えらんでね";
+      var favorites = [null, null, null];
+      var favRow = document.getElementById("favRow");
+      var favMsg = document.getElementById("favMsg");
+      var favUndoBtn = document.getElementById("favUndo");
+      var favSlots = [];
+      var favMsgTimer = null;
+      var favUndoFn = null;
+
+      function validateFavorite(item) {
+        var title = "";
+        var beats = item;
+        if (item && !Array.isArray(item) && Array.isArray(item.b)) {
+          beats = item.b;
+          if (typeof item.t === "string") title = item.t.slice(0, 16);
+        }
+        if (!Array.isArray(beats) || beats.length !== 16) return null;
+        for (var i = 0; i < 16; i++) {
+          if (TYPES.indexOf(beats[i]) < 0) return null;
+        }
+        return { title: title, beats: beats.slice() };
+      }
+      function loadFavorites() {
+        try {
+          var data = JSON.parse(window.localStorage.getItem(FAV_KEY) || "null");
+          if (!Array.isArray(data)) return;
+          for (var i = 0; i < 3; i++) favorites[i] = validateFavorite(data[i]);
+        } catch (err) { /* storage unavailable: favorites last for this visit only */ }
+      }
+      function persistFavorites() {
+        try {
+          window.localStorage.setItem(FAV_KEY, JSON.stringify(
+            favorites.map(function (f) {
+              return f ? { t: f.title, b: f.beats } : null;
+            })
+          ));
+        } catch (err) {}
+      }
+      function snapshotState() { return state.slice(); }
+      function applyState(beats) {
+        for (var i = 0; i < 16; i++) state[i] = beats[i];
+        syncMirror(); /* group 2 stays the repeat of group 1 */
+        for (var j = 0; j < 16; j++) renderCell(j);
+      }
+      function sameBeats(a, b) {
+        for (var i = 0; i < 16; i++) if (a[i] !== b[i]) return false;
+        return true;
+      }
+      function updateFavHighlight() {
+        if (!favSlots || !favSlots.length) return;
+        favorites.forEach(function (fav, i) {
+          favSlots[i].root.classList.toggle("current", !!fav && sameBeats(fav.beats, state));
+        });
+      }
+      /* dots echo the card language: 1 dot = quarter, 2 = eighths,
+         hollow = rest */
+      function favPreviewHTML(beats) {
+        var html = '<span class="fav-preview" aria-hidden="true">';
+        for (var g = 0; g < 4; g++) {
+          html += '<span class="fav-group">';
+          for (var k = 0; k < 4; k++) {
+            var b = beats[g * 4 + k];
+            html += '<span class="fav-beat"><span class="fav-dots" style="bottom:1px">';
+            if (b === "q") html += '<i class="q"></i>';
+            else if (b === "e") html += '<i class="e"></i><i class="e"></i>';
+            else html += '<i class="r"></i>';
+            html += "</span></span>";
+          }
+          html += "</span>";
+        }
+        return html + "</span>";
+      }
+      function renderFavorites() {
+        favorites.forEach(function (fav, i) {
+          var slot = favSlots[i];
+          slot.root.classList.toggle("empty", !fav);
+          slot.load.disabled = !fav; /* empty slot: nothing to call back */
+          slot.load.setAttribute("aria-label",
+            "おきにいり" + (i + 1) + "を よびだす");
+          slot.save.setAttribute("aria-label", fav
+            ? "おきにいり" + (i + 1) + "を いまのリズムで かきかえる"
+            : "おきにいり" + (i + 1) + "に いまのリズムを ほぞんする");
+          slot.star.textContent = (fav ? "★" : "☆") + (i + 1);
+          slot.titleBtn.style.display = fav ? "" : "none";
+          slot.emptyLabel.style.display = fav ? "none" : "";
+          if (fav) {
+            slot.titleText.textContent = fav.title || "タイトルをつける";
+            slot.titleBtn.classList.toggle("no-title", !fav.title);
+            slot.titleBtn.setAttribute("aria-label",
+              "おきにいり" + (i + 1) + "の タイトルを なおす");
+          }
+          slot.previewWrap.innerHTML = fav ? favPreviewHTML(fav.beats) : "";
+        });
+        updateFavHighlight();
+      }
+      function popFav(i) {
+        var root = favSlots[i].root;
+        root.classList.remove("pop");
+        void root.offsetWidth;
+        root.classList.add("pop");
+      }
+      function showFavMessage(text, undoFn) {
+        favMsg.textContent = text;
+        favMsg.classList.add("feedback");
+        favUndoFn = undoFn || null;
+        favUndoBtn.style.display = undoFn ? "" : "none";
+        if (favMsgTimer) clearTimeout(favMsgTimer);
+        favMsgTimer = setTimeout(function () {
+          favMsg.textContent = FAV_HINT;
+          favMsg.classList.remove("feedback");
+          favUndoBtn.style.display = "none";
+          favUndoFn = null;
+        }, 4500);
+      }
+      favUndoBtn.addEventListener("click", function () {
+        var fn = favUndoFn;
+        showFavMessage("もどしたよ");
+        if (fn) fn();
+      });
+      function saveFavorite(i, overwrite, title) {
+        var prev = favorites[i];
+        favorites[i] = { title: title || "", beats: snapshotState() };
+        persistFavorites();
+        renderFavorites();
+        popFav(i);
+        var ctx = ensureAudio();
+        if (ctx) {
+          clap(ctx.currentTime, false);
+          clap(ctx.currentTime + 0.11, true);
+        }
+        showFavMessage(
+          title
+            ? "「" + title + "」" + (overwrite ? "に かきかえたよ" : "を ほぞんしたよ！")
+            : "おきにいり" + (i + 1) + (overwrite ? "を かきかえたよ" : "に ほぞんしたよ！"),
+          function () {
+            favorites[i] = prev;
+            persistFavorites();
+            renderFavorites();
+          }
+        );
+      }
+      function loadFavorite(i) {
+        var fav = favorites[i];
+        if (!fav) return;
+        var prevState = snapshotState();
+        if (playing) stopPlayback();
+        applyState(fav.beats);
+        for (var j = 0; j < 16; j++) {
+          (function (idx) {
+            setTimeout(function () { pop(idx); }, idx * 30);
+          })(j);
+        }
+        updateFavHighlight();
+        showFavMessage(
+          fav.title ? "「" + fav.title + "」を よびだしたよ"
+                    : "おきにいり" + (i + 1) + "を よびだしたよ",
+          function () {
+            if (playing) stopPlayback();
+            applyState(prevState);
+            updateFavHighlight();
+          });
+        startPlayback();
+      }
+      function setTitle(i, title) {
+        var fav = favorites[i];
+        if (!fav || fav.title === title) return;
+        var prevTitle = fav.title;
+        fav.title = title;
+        persistFavorites();
+        renderFavorites();
+        popFav(i);
+        showFavMessage(
+          title ? "タイトルを「" + title + "」にしたよ" : "タイトルを けしたよ",
+          function () {
+            fav.title = prevTitle;
+            persistFavorites();
+            renderFavorites();
+          }
+        );
+      }
+      /* one dialog for three jobs: ほぞん with an optional title,
+         かきかえ confirmation (only はい replaces a saved favorite,
+         so it cannot disappear by accident), and fixing a title */
+      var confirmOverlay = document.getElementById("confirmOverlay");
+      var confirmStar = document.getElementById("confirmStar");
+      var confirmQuestion = document.getElementById("confirmQuestion");
+      var confirmSub = document.getElementById("confirmSub");
+      var confirmTitleInput = document.getElementById("confirmTitleInput");
+      var confirmCancel = document.getElementById("confirmCancel");
+      var confirmYes = document.getElementById("confirmYes");
+      var pendingDialog = null; /* {kind: "save"|"overwrite"|"title", index} */
+      var confirmReturnFocus = null;
+      function openDialog(kind, i, fromBtn) {
+        var fav = favorites[i];
+        pendingDialog = { kind: kind, index: i };
+        confirmReturnFocus = fromBtn || null;
+        confirmStar.textContent = (fav ? "★" : "☆") + (i + 1);
+        if (kind === "overwrite") {
+          confirmQuestion.textContent = "おきにいりを かきかえていい？";
+          confirmSub.textContent = "まえの おきにいりは きえちゃうよ";
+          confirmYes.textContent = "はい";
+        } else if (kind === "title") {
+          confirmQuestion.textContent = "タイトルを なおす";
+          confirmSub.textContent = "すきな なまえを つけてね";
+          confirmYes.textContent = "きめる";
+        } else {
+          confirmQuestion.textContent = "ほぞんするよ";
+          confirmSub.textContent = "タイトルは なくても いいよ";
+          confirmYes.textContent = "ほぞん";
+        }
+        confirmTitleInput.value = fav ? fav.title : "";
+        confirmOverlay.hidden = false;
+        if (kind === "title") {
+          confirmTitleInput.focus();
+          confirmTitleInput.select();
+        } else if (kind === "overwrite") {
+          confirmCancel.focus(); /* safe side first */
+        } else {
+          confirmYes.focus();
+        }
+      }
+      function closeDialog() {
+        confirmOverlay.hidden = true;
+        pendingDialog = null;
+        if (confirmReturnFocus) confirmReturnFocus.focus();
+        confirmReturnFocus = null;
+      }
+      confirmCancel.addEventListener("click", closeDialog);
+      confirmYes.addEventListener("click", function () {
+        var pending = pendingDialog;
+        var title = confirmTitleInput.value.trim().slice(0, 16);
+        closeDialog();
+        if (!pending) return;
+        if (pending.kind === "title") setTitle(pending.index, title);
+        else saveFavorite(pending.index, pending.kind === "overwrite", title);
+      });
+      confirmTitleInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          confirmYes.click();
+        }
+      });
+      confirmOverlay.addEventListener("click", function (e) {
+        if (e.target === confirmOverlay) closeDialog();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (confirmOverlay.hidden) return;
+        if (e.key === "Escape") {
+          closeDialog();
+        } else if (e.key === "Tab") {
+          /* keep focus inside the dialog */
+          e.preventDefault();
+          var order = [confirmTitleInput, confirmCancel, confirmYes];
+          var at = order.indexOf(document.activeElement);
+          var next = e.shiftKey
+            ? order[(at <= 0 ? order.length : at) - 1]
+            : order[(at + 1) % order.length];
+          next.focus();
+        }
+      });
+      for (var fi = 0; fi < 3; fi++) {
+        (function (i) {
+          var root = document.createElement("div");
+          root.className = "fav-slot empty";
+          var card = document.createElement("div");
+          card.className = "fav-main";
+          var top = document.createElement("div");
+          top.className = "fav-top";
+          var star = document.createElement("span");
+          star.className = "fav-star";
+          var titleBtn = document.createElement("button");
+          titleBtn.type = "button";
+          titleBtn.className = "fav-title-btn";
+          var titleText = document.createElement("span");
+          titleText.className = "fav-title-text";
+          var pencil = document.createElement("span");
+          pencil.className = "fav-pencil";
+          pencil.setAttribute("aria-hidden", "true");
+          pencil.textContent = "✎";
+          titleBtn.appendChild(titleText);
+          titleBtn.appendChild(pencil);
+          titleBtn.addEventListener("click", function () {
+            openDialog("title", i, titleBtn);
+          });
+          var emptyLabel = document.createElement("span");
+          emptyLabel.className = "fav-empty-label";
+          emptyLabel.textContent = "あいてるよ";
+          top.appendChild(star);
+          top.appendChild(titleBtn);
+          top.appendChild(emptyLabel);
+          var previewWrap = document.createElement("div");
+          previewWrap.className = "fav-preview-wrap";
+          var actions = document.createElement("div");
+          actions.className = "fav-actions";
+          var load = document.createElement("button");
+          load.type = "button";
+          load.className = "fav-btn fav-load";
+          load.textContent = "よびだし";
+          load.addEventListener("click", function () {
+            ensureAudio();
+            loadFavorite(i);
+          });
+          var save = document.createElement("button");
+          save.type = "button";
+          save.className = "fav-btn fav-save";
+          save.textContent = "ほぞん";
+          save.addEventListener("click", function () {
+            ensureAudio();
+            /* a saved slot asks かきかえていい？ before replacing */
+            openDialog(favorites[i] ? "overwrite" : "save", i, save);
+          });
+          actions.appendChild(load);
+          actions.appendChild(save);
+          card.appendChild(top);
+          card.appendChild(previewWrap);
+          card.appendChild(actions);
+          root.appendChild(card);
+          favRow.appendChild(root);
+          favSlots.push({
+            root: root, star: star, titleBtn: titleBtn,
+            titleText: titleText, emptyLabel: emptyLabel,
+            previewWrap: previewWrap, load: load, save: save
+          });
+        })(fi);
+      }
+      loadFavorites();
+      renderFavorites();
 
       /* ---------- tap & drag ---------- */
       var drag = null; /* {kind, index, type, el, startX, startY, active, ghost, target} */
@@ -829,6 +1757,7 @@
             popPair(di);
             popPair(tj);
             blip(state[tj], 0, true);
+            updateFavHighlight();
           } else {
             popPair(ti);
           }
