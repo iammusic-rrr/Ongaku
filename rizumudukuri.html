@@ -1116,7 +1116,8 @@
         return audioCtx;
       }
       /* ---------- instrument sounds ----------
-         Tambourine is the original sound synthesized with Web Audio.
+         The tambourine button plays the very first version's sound
+         (before instrument choice existed), exactly as it was.
          Snare (こたいこ) and suzu are real recordings: one hit each,
          embedded in this file so they ring with no external files.
          Snare: "Snare drum unmuffled.ogg" by Clngre, Wikimedia
@@ -1208,16 +1209,21 @@
         osc.start(when);
         osc.stop(when + decay + 0.05);
       }
-      function tambourineHit(when, accent) {
-        var v = accent ? 1 : 0.72;
-        noiseHit(when, "bandpass", 6800, 0.7, 0.42 * v, 0.16);
-        var jingles = [5230, 6790, 8410, 10270];
-        for (var i = 0; i < jingles.length; i++) {
-          partial(when + i * 0.004, jingles[i], 0.075 * v, 0.28);
-        }
-        /* a little shake after the hit */
-        noiseHit(when + 0.045, "bandpass", 7600, 0.9, 0.16 * v, 0.12);
-        partial(when + 0.045, 7310, 0.045 * v, 0.2);
+      /* the original sound from the first version, unchanged:
+         a short sine blip, higher and louder on the accent */
+      function originalHit(when, accent) {
+        var ctx = audioCtx;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        var f = accent ? 1250 : 950;
+        osc.frequency.setValueAtTime(f, when);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.45, when + 0.09);
+        gain.gain.setValueAtTime(accent ? 0.55 : 0.38, when);
+        gain.gain.exponentialRampToValueAtTime(0.001, when + 0.11);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(when);
+        osc.stop(when + 0.13);
       }
       function snareHit(when, accent) {
         var v = accent ? 1 : 0.72;
@@ -1255,7 +1261,7 @@
         } else if (instrument === "suzu") {
           if (!sampleHit("suzu", when, accent)) suzuHit(when, accent);
         } else {
-          tambourineHit(when, accent);
+          originalHit(when, accent);
         }
       }
       var instBtns = document.querySelectorAll(".inst-btn");
