@@ -95,26 +95,10 @@
       .cell[data-type="h"] .circle {
         background: #bcd9ee; border-color: #7fabce;
         border-radius: 999px; aspect-ratio: 17 / 8;
-        /* a faint seam where the two ○s joined */
-        background-image: linear-gradient(rgba(255, 255, 255, .65),
-                                          rgba(255, 255, 255, .65));
-        background-size: 2px 58%;
-        background-position: 50% 50%;
-        background-repeat: no-repeat;
       }
       .cell[data-type="w"] .circle {
         background: #9cc4e0; border-color: #6f9fc6;
         border-radius: 999px; aspect-ratio: 35 / 8;
-        /* faint seams where the four ○s joined */
-        background-image: linear-gradient(rgba(255, 255, 255, .6),
-                                          rgba(255, 255, 255, .6)),
-                          linear-gradient(rgba(255, 255, 255, .6),
-                                          rgba(255, 255, 255, .6)),
-                          linear-gradient(rgba(255, 255, 255, .6),
-                                          rgba(255, 255, 255, .6));
-        background-size: 2px 58%;
-        background-position: 25% 50%, 50% 50%, 75% 50%;
-        background-repeat: no-repeat;
       }
       /* the note drawing fills more of the long pill */
       .cell[data-type="h"] .circle svg { width: 88%; height: 88%; }
