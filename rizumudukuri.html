@@ -33,10 +33,17 @@
 
       /* ---------- board: one row for a tablet ----------
          ○○○○　○○○○　○○○○　○○○○
-         groups 1-2 are the small unit (group 2 repeats group 1),
-         groups 3-4 carry the large unit on from there. */
+         groups 1 and 2 are each one 小さいまとまり (group 2
+         repeats group 1), and groups 3-4 carry the 大きいまとまり. */
       .board-wrap {
         --board-gap: clamp(10px, 1.6vw, 20px);
+        --pair-pad: clamp(6px, .9vw, 10px);
+        --set-pad: clamp(7px, 1vw, 11px);
+        --label-font: clamp(17px, 2.2vw, 24px);
+        --label-bracket: 9px;
+        --label-gap: 6px;
+        --label-margin: 8px;
+        --label-h: calc(var(--label-bracket) + var(--label-gap) + var(--label-font) * 1.25);
         width: min(97vw, 1180px);
         display: flex;
         flex-direction: column;
@@ -53,15 +60,33 @@
         align-items: stretch;
         gap: var(--board-gap);
       }
-      /* groups 1-2 form one small unit: group 2 repeats group 1 */
+      /* group 2 repeats group 1: the beige pill wraps just those
+         two groups, stopping above their 小さいまとまり labels */
       .pair {
         position: relative;
         display: flex;
         flex-direction: row;
         gap: clamp(8px, 1vw, 14px);
+        padding: var(--pair-pad) var(--pair-pad) 0;
+      }
+      .pair::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: calc(var(--label-h) + var(--label-margin));
         background: rgba(222, 201, 164, .38);
         border-radius: 999px;
-        padding: clamp(6px, .9vw, 10px);
+      }
+      /* one ○○○○ with its 小さいまとまり label underneath */
+      .set-wrap {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
       }
       .repeat-badge {
         position: absolute;
@@ -109,23 +134,32 @@
       }
       .set {
         position: relative;
-        flex: 1;
         min-width: 0;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: clamp(5px, .7vw, 9px);
         background: #f4f9fd;
         border-radius: 999px;
-        padding: clamp(7px, 1vw, 11px);
+        padding: var(--set-pad);
         box-shadow: 0 2px 10px rgba(90, 130, 170, .10);
       }
+      /* groups 3-4 have no beige pill around them, so their own
+         pill grows by the pair padding: pill tops, circles and
+         labels then line up across all four groups */
+      .board > .set-wrap .set {
+        padding-top: calc(var(--set-pad) + var(--pair-pad));
+        padding-bottom: calc(var(--set-pad) + var(--pair-pad));
+      }
 
-      /* ---------- unit labels under the row ---------- */
+      /* ---------- unit labels ----------
+         小さいまとまり sits under groups 1 and 2 (inside .set-wrap);
+         大きいまとまり runs under groups 3-4, pulled up into the
+         empty space there so its bracket lines up with theirs. */
       .group-labels {
         display: grid;
         grid-template-columns: 2.08fr 1fr 1fr;
         gap: var(--board-gap);
-        font-size: clamp(17px, 2.2vw, 24px);
+        margin-top: calc(-8px - var(--label-h));
         font-weight: 700;
         letter-spacing: .05em;
       }
@@ -133,19 +167,31 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
+        gap: var(--label-gap);
+        font-size: var(--label-font);
+        font-weight: 700;
+        letter-spacing: .05em;
+        line-height: 1.25;
       }
       .group-label::before {
         content: "";
+        flex: none;
         width: 94%;
-        height: 9px;
+        height: var(--label-bracket);
         border: 3px solid currentColor;
         border-top: none;
         border-radius: 0 0 14px 14px;
         opacity: .5;
       }
       .group-label span { white-space: nowrap; }
-      .group-label.small { color: #96742f; }
+      .group-label.small {
+        color: #96742f;
+        margin-top: var(--label-margin);
+      }
+      /* inside the pair the bracket clears the beige pill first */
+      .pair .group-label.small {
+        margin-top: calc(var(--label-margin) + var(--pair-pad));
+      }
       .group-label.large {
         grid-column: 2 / 4;
         align-items: flex-start;
@@ -727,32 +773,49 @@
       .ghost[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
       .ghost[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
 
-      /* narrow screens: the pair takes the top row, groups 3-4 sit
-         side by side below it, labels side by side under those */
+      /* narrow screens: the pair takes the top row with a
+         小さいまとまり label under each of its ○○○○, groups 3-4
+         sit side by side below it with 大きいまとまり under them.
+         Spacing tightens a little so the extra label row fits. */
       @media (max-width: 640px) {
-        .app { gap: 7px; padding: 10px 10px 40px; }
-        .board-wrap { padding-top: 44px; }
-        .side { gap: 7px; }
+        body { overflow-y: auto; }
+        .app { height: auto; min-height: 100%; gap: 5px; padding: 8px 10px 36px; }
+        .board-wrap {
+          --label-font: 14px;
+          --label-bracket: 7px;
+          --label-gap: 4px;
+          --label-margin: 5px;
+          width: min(92vw, 1180px);
+          padding-top: 40px;
+        }
+        .top-label.repeat { font-size: 15px; bottom: calc(100% + 16px); }
+        .top-label.change { font-size: 17px; bottom: calc(100% + 4px); }
+        .side { gap: 4px; }
         /* ウッドブロック is a long name: give its button more room */
         .instruments { grid-template-columns: 1.45fr 1fr .75fr; }
-        .inst-btn { min-height: 48px; font-size: 14px; gap: 4px; }
+        .inst-btn { min-height: 44px; font-size: 14px; gap: 4px; }
         .inst-btn svg { width: 21px; height: 21px; }
         /* extra row gap leaves room for 変化 above group 3 */
-        .board { grid-template-columns: 1fr 1fr; row-gap: 42px; }
+        .board { grid-template-columns: 1fr 1fr; row-gap: 36px; }
         .pair { grid-column: 1 / -1; }
-        .group-labels { grid-template-columns: 1fr 1fr; font-size: 15px; }
-        .group-label.large { grid-column: auto; align-items: center; }
-        .group-label.large span { margin-left: 0; transform: none; }
+        /* groups 3-4 are on their own row here: no pull-up */
+        .group-labels { grid-template-columns: 1fr 1fr; margin-top: 0; }
+        .group-label.large { grid-column: 1 / -1; }
         .side { width: 96vw; }
-        .chip svg { height: 36px; }
-        #playBtn { width: 54px; height: 54px; }
-        .small-btn { width: 48px; height: 48px; }
+        .chip { padding: 4px 6px; }
+        .chip svg { height: 26px; }
+        #playBtn { width: 46px; height: 46px; }
+        .small-btn { width: 44px; height: 44px; }
+        .favorites { gap: 6px; }
+        .fav-head { min-height: 26px; }
         .fav-row { gap: 6px; }
-        .fav-main { height: 108px; padding: 7px 6px; }
+        .fav-main { height: 98px; padding: 6px; gap: 5px; }
+        .fav-top { min-height: 28px; }
+        .fav-title-btn { min-height: 28px; }
         .fav-star { font-size: 13px; }
         .fav-empty-label { font-size: 12.5px; }
         .fav-msg { font-size: 12.5px; }
-        .fav-preview-wrap { height: 18px; }
+        .fav-preview-wrap { height: 12px; }
         .fav-title-btn { font-size: 12.5px; padding: 2px 5px; gap: 3px; }
         .fav-title-btn.no-title { font-size: 11.5px; }
         /* narrow slots: let the title wrap to two lines */
@@ -773,10 +836,16 @@
       /* short landscape (phone sideways / small window): board left, tools right */
       @media (orientation: landscape) and (max-height: 560px) {
         .app { flex-direction: row; gap: 14px; padding: 8px 12px 34px; }
-        .board-wrap { width: min(68vw, 760px); padding-top: 44px; }
+        .board-wrap {
+          --label-font: 13px;
+          --label-bracket: 6px;
+          --label-gap: 3px;
+          --label-margin: 5px;
+          width: min(68vw, 760px);
+          padding-top: 44px;
+        }
         .top-label.repeat { font-size: 15px; bottom: calc(100% + 18px); }
         .top-label.change { font-size: 17px; }
-        .group-labels { font-size: 15px; }
         .side { width: min(28vw, 300px); }
         .palette { grid-template-columns: 1fr; gap: 8px; }
         .chip { flex-direction: row; justify-content: center; padding: 4px 6px; }
@@ -820,6 +889,12 @@
 
       /* short portrait screens: shrink a little so favorites fit too */
       @media (orientation: portrait) and (max-height: 700px) {
+        .board-wrap {
+          --label-font: 14px;
+          --label-bracket: 7px;
+          --label-gap: 4px;
+          --label-margin: 5px;
+        }
         .app { gap: 10px; }
         .side { gap: 10px; }
         .chip svg { height: 44px; }
@@ -840,8 +915,7 @@
       <div class="board-wrap">
         <section class="board" id="board" aria-label="リズムのまる"></section>
         <div class="group-labels">
-          <div class="group-label small"><span>小さなまとまり</span></div>
-          <div class="group-label large"><span>大きなまとまり→</span></div>
+          <div class="group-label large"><span>大きいまとまり→</span></div>
         </div>
       </div>
 
@@ -1041,7 +1115,20 @@
           changeLabel.innerHTML = "<ruby>変化<rt>へんか</rt></ruby>";
           group.appendChild(changeLabel);
         }
-        if (set < 2) pair.appendChild(group); else board.appendChild(group);
+        var wrap = document.createElement("div");
+        wrap.className = "set-wrap";
+        wrap.appendChild(group);
+        /* groups 1 and 2 are each one 小さいまとまり, labelled
+           underneath; groups 3 and 4 get no label of their own */
+        if (set < 2) {
+          var smallLabel = document.createElement("div");
+          smallLabel.className = "group-label small";
+          smallLabel.innerHTML = "<span>小さいまとまり</span>";
+          wrap.appendChild(smallLabel);
+          pair.appendChild(wrap);
+        } else {
+          board.appendChild(wrap);
+        }
       }
       var badge = document.createElement("div");
       badge.className = "repeat-badge";
