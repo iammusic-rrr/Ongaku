@@ -12,7 +12,7 @@
       body {
         font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
         background-color: #ffffff;
-        color: #5b4632;
+        color: #33475b;
         overflow: hidden;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
         -webkit-user-select: none;
@@ -55,10 +55,10 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: clamp(5px, .6vw, 10px);
-        background: #f0e4cb;
+        background: #f4f9fd;
         border-radius: 999px;
         padding: clamp(7px, .8vw, 13px);
-        box-shadow: 0 2px 10px rgba(122, 90, 48, .10);
+        box-shadow: 0 2px 10px rgba(90, 130, 170, .10);
       }
       .cell {
         appearance: none;
@@ -72,7 +72,7 @@
         min-height: 44px;
       }
       .cell:focus-visible { outline: none; }
-      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #b98a44; }
+      .cell:focus-visible .circle { box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #7fabce; }
       .circle {
         position: relative;
         width: 100%;
@@ -84,12 +84,12 @@
         transition: background-color .18s, border-color .18s, transform .15s, box-shadow .15s;
       }
       .circle svg { width: 80%; height: 80%; display: block; pointer-events: none; }
-      .cell[data-type="q"] .circle { background: #fff8e7; border-color: #d3ae6d; }
-      .cell[data-type="e"] .circle { background: #f9e7b8; border-color: #c29445; }
-      .cell[data-type="r"] .circle { background: #f7f0e1; border-color: #cdbb98; }
+      .cell[data-type="q"] .circle { background: #d3e7f5; border-color: #93c2e2; }
+      .cell[data-type="e"] .circle { background: #f4ecda; border-color: #dec9a4; }
+      .cell[data-type="r"] .circle { background: #edf1f4; border-color: #bccdd8; }
 
       /* pitch name badge on the lower rim of the circle;
-         the fill deepens from pale cream to deep caramel as pitch rises */
+         the fill deepens from pale blue to deep blue as pitch rises */
       .pitch-badge {
         position: absolute;
         left: 50%;
@@ -116,7 +116,7 @@
         aspect-ratio: 1;
         transform: translateY(-50%);
         border-radius: 50%;
-        border: 3px solid rgba(122, 90, 48, .55);
+        border: 3px solid rgba(90, 130, 170, .55);
         background: rgba(255, 255, 255, .78);
         pointer-events: none;
         transition: background-color .12s, border-color .12s, box-shadow .12s;
@@ -124,9 +124,9 @@
       .sub-circle.left { left: .25%; }
       .sub-circle.right { right: .25%; }
       .sub-circle.lit {
-        background: #f6dfae;
-        border-color: #a97c34;
-        box-shadow: 0 0 0 2px rgba(122, 90, 48, .35);
+        background: #e6d3a8;
+        border-color: #b08a54;
+        box-shadow: 0 0 0 2px rgba(90, 130, 170, .35);
       }
       .cell[data-type="e"] .circle svg, .ghost[data-type="e"] svg {
         width: 94%; height: 94%; position: relative; z-index: 1;
@@ -145,11 +145,11 @@
 
       .cell.playing .circle {
         transform: scale(1.09);
-        box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #d9a441, 0 8px 18px rgba(122, 90, 48, .25);
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #e0b96f, 0 8px 18px rgba(90, 130, 170, .25);
       }
       .cell.drop-target .circle {
         transform: scale(1.12);
-        box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #b98a44;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #7fabce;
       }
       .cell.drag-source .circle { opacity: .35; transform: scale(.92); }
 
@@ -176,7 +176,7 @@
       .hint {
         font-size: clamp(16px, 2.1vw, 22px);
         font-weight: 700;
-        color: #7a6242;
+        color: #527fa5;
         text-align: center;
         line-height: 1.5;
       }
@@ -197,28 +197,28 @@
         flex-direction: column;
         align-items: center;
         gap: 2px;
-        box-shadow: 0 3px 0 rgba(122, 90, 48, .15);
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .15);
         transition: transform .12s, box-shadow .12s;
         min-height: 44px;
       }
       .chip:active { transform: scale(.96); }
-      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #b98a44; }
+      .chip:focus-visible { outline: none; box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #7fabce; }
       .chip svg { height: clamp(64px, 13dvh, 110px); width: auto; display: block; pointer-events: none; }
-      .chip[data-type="q"] { background: #fff8e7; border-color: #d3ae6d; }
-      .chip[data-type="e"] { background: #f9e7b8; border-color: #c29445; }
-      .chip[data-type="r"] { background: #f7f0e1; border-color: #cdbb98; }
-      /* the chosen card lifts with a caramel ring */
+      .chip[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
+      .chip[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
+      .chip[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
+      /* the chosen card lifts with a blue ring */
       .chip.selected {
         transform: translateY(-5px);
-        box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px #a9762f, 0 10px 18px rgba(122, 90, 48, .22);
+        box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px #527fa5, 0 10px 18px rgba(90, 130, 170, .22);
       }
       .chip.drag-source { opacity: .4; }
       .dots { display: flex; gap: 6px; height: 10px; align-items: center; pointer-events: none; }
       .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
-      .chip[data-type="q"] .dots i { background: #b08a54; }
-      .chip[data-type="e"] .dots i { background: #8a6a2f; }
+      .chip[data-type="q"] .dots i { background: #4a86b8; }
+      .chip[data-type="e"] .dots i { background: #b08a54; }
       .chip[data-type="r"] .dots i.hollow {
-        background: transparent; border: 2px solid #c4ab7d; width: 10px; height: 10px;
+        background: transparent; border: 2px solid #7e97a9; width: 10px; height: 10px;
       }
 
       @keyframes chip-bounce {
@@ -247,18 +247,18 @@
         transition: transform .12s;
       }
       .round-btn:active { transform: scale(.92); }
-      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #b98a44; }
+      .round-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #7fabce; }
       .round-btn svg { display: block; pointer-events: none; }
       #playBtn {
         width: 112px; height: 112px;
-        background: #9c6f2e;
-        box-shadow: 0 5px 0 #7d5a24, 0 10px 20px rgba(122, 90, 48, .30);
+        background: #6f9fc6;
+        box-shadow: 0 5px 0 #527fa5, 0 10px 20px rgba(90, 130, 170, .30);
       }
-      #playBtn:active { box-shadow: 0 2px 0 #7d5a24; }
+      #playBtn:active { box-shadow: 0 2px 0 #527fa5; }
       .small-btn {
         width: 68px; height: 68px;
         background: #ffffff;
-        box-shadow: 0 3px 0 rgba(122, 90, 48, .16);
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .16);
       }
       #playBtn svg { width: 38px; height: 38px; }
       .small-btn svg { width: 32px; height: 32px; }
@@ -280,22 +280,22 @@
         cursor: pointer;
       }
       input[type="range"]::-webkit-slider-runnable-track {
-        height: 12px; border-radius: 999px; background: #ecd9ae;
+        height: 12px; border-radius: 999px; background: #d3e4f1;
       }
       input[type="range"]::-webkit-slider-thumb {
         -webkit-appearance: none;
         width: 38px; height: 38px; border-radius: 50%;
-        background: #ffffff; border: 4px solid #c8a35e;
+        background: #ffffff; border: 4px solid #7fabce;
         margin-top: -13px;
-        box-shadow: 0 2px 6px rgba(122, 90, 48, .22);
+        box-shadow: 0 2px 6px rgba(90, 130, 170, .22);
       }
       input[type="range"]::-moz-range-track {
-        height: 12px; border-radius: 999px; background: #ecd9ae;
+        height: 12px; border-radius: 999px; background: #d3e4f1;
       }
       input[type="range"]::-moz-range-thumb {
         width: 30px; height: 30px; border-radius: 50%;
-        background: #ffffff; border: 4px solid #c8a35e;
-        box-shadow: 0 2px 6px rgba(122, 90, 48, .22);
+        background: #ffffff; border: 4px solid #7fabce;
+        box-shadow: 0 2px 6px rgba(90, 130, 170, .22);
       }
 
       /* ---------- favorites: 3 slots saved on this device ---------- */
@@ -316,23 +316,23 @@
         font-size: clamp(18px, 2.3vw, 24px);
         font-weight: 700;
         letter-spacing: .06em;
-        color: #5b4632;
+        color: #33475b;
         white-space: nowrap;
       }
       .fav-msg {
         font-size: clamp(15px, 2vw, 20px);
         font-weight: 700;
-        color: #8a7558;
+        color: #7e97a9;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .fav-msg.feedback { color: #7d5a24; }
+      .fav-msg.feedback { color: #527fa5; }
       .fav-undo {
         appearance: none;
-        border: 2px solid #cdbb98;
+        border: 2px solid #bccdd8;
         background: #ffffff;
-        color: #7d5a24;
+        color: #527fa5;
         font-family: inherit;
         font-size: 16px;
         font-weight: 700;
@@ -352,10 +352,10 @@
       .fav-main {
         width: 100%;
         height: clamp(128px, 17dvh, 156px);
-        border: 3px solid #e0cda3;
+        border: 3px solid #bccdd8;
         border-radius: 24px;
-        background: #fffdf6;
-        box-shadow: 0 3px 0 rgba(122, 90, 48, .14);
+        background: #ffffff;
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .14);
         display: flex;
         flex-direction: column;
         gap: 7px;
@@ -364,18 +364,18 @@
       }
       .fav-btn:focus-visible, .fav-title-btn:focus-visible, .fav-undo:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #b98a44;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #7fabce;
       }
       .fav-slot.empty .fav-main {
         border-style: dashed;
-        border-color: #cdbb98;
-        background: #fdf8ec;
+        border-color: #bccdd8;
+        background: #f4f9fd;
         box-shadow: none;
       }
       /* ring when the board matches this favorite */
       .fav-slot.current .fav-main {
-        border-color: #c29445;
-        box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #c29445;
+        border-color: #7fabce;
+        box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #93c2e2;
       }
       .fav-top {
         flex: none;
@@ -394,20 +394,20 @@
         display: flex;
         align-items: center;
         gap: 5px;
-        background: rgba(201, 154, 74, .14);
+        background: rgba(211, 231, 245, .55);
         border: none;
         border-radius: 12px;
         padding: 3px 10px;
         font-family: inherit;
         font-size: 18px;
         font-weight: 700;
-        color: #5b4632;
+        color: #33475b;
         text-align: left;
         cursor: pointer;
         transition: transform .12s;
       }
       .fav-title-btn:active { transform: scale(.98); }
-      .fav-title-btn.no-title { color: #8a7558; font-size: 16px; }
+      .fav-title-btn.no-title { color: #7e97a9; font-size: 16px; }
       .fav-title-text {
         flex: 1;
         min-width: 0;
@@ -415,17 +415,17 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .fav-pencil { flex: none; color: #b08a54; font-size: 16px; }
+      .fav-pencil { flex: none; color: #527fa5; font-size: 16px; }
       .fav-preview-wrap { height: 30px; display: flex; flex: none; }
       .fav-star {
         flex: none;
         font-size: 19px;
         font-weight: 700;
         line-height: 1.2;
-        color: #c08a3e;
+        color: #cf8a2e;
         pointer-events: none;
       }
-      .fav-slot.empty .fav-star { color: #c4ab7d; }
+      .fav-slot.empty .fav-star { color: #dec9a4; }
       .fav-empty-label {
         flex: 1;
         min-width: 0;
@@ -435,7 +435,7 @@
         text-align: center;
         font-size: 16px;
         font-weight: 700;
-        color: #8a7558;
+        color: #7e97a9;
         pointer-events: none;
       }
       /* the two choices inside every slot: よびだし brings the
@@ -458,27 +458,27 @@
       }
       .fav-btn:active:not(:disabled) { transform: scale(.96); }
       .fav-load {
-        border: 3px solid #7d5a24;
-        background: #9c6f2e;
+        border: 3px solid #527fa5;
+        background: #6f9fc6;
         color: #ffffff;
-        box-shadow: 0 3px 0 #7d5a24;
+        box-shadow: 0 3px 0 #527fa5;
       }
-      .fav-load:active:not(:disabled) { box-shadow: 0 1px 0 #7d5a24; }
+      .fav-load:active:not(:disabled) { box-shadow: 0 1px 0 #527fa5; }
       /* empty slot: nothing to call back yet */
       .fav-load:disabled {
-        border-color: #ecd9ae;
-        background: #f7f0e1;
-        color: #8a7558;
+        border-color: #d3e4f1;
+        background: #edf1f4;
+        color: #7e97a9;
         box-shadow: none;
         cursor: default;
       }
       .fav-save {
-        border: 3px solid #d8b978;
-        background: #faf0d7;
-        color: #5b4632;
-        box-shadow: 0 3px 0 rgba(122, 90, 48, .18);
+        border: 3px solid #dec9a4;
+        background: #f4ecda;
+        color: #8a6a2f;
+        box-shadow: 0 3px 0 rgba(90, 130, 170, .18);
       }
-      .fav-save:active { box-shadow: 0 1px 0 rgba(122, 90, 48, .18); }
+      .fav-save:active { box-shadow: 0 1px 0 rgba(90, 130, 170, .18); }
       /* mini preview: one dot per beat (two for 8ths, hollow for rests),
          raised by pitch so the melody shape shows */
       .fav-preview {
@@ -503,12 +503,12 @@
         aspect-ratio: 1;
         border-radius: 50%;
       }
-      .fav-dots i.q { width: min(12px, 85%); background: #b08a54; }
-      .fav-dots i.e { width: min(8px, 42%); background: #8a6a2f; }
+      .fav-dots i.q { width: min(12px, 85%); background: #4a86b8; }
+      .fav-dots i.e { width: min(8px, 42%); background: #b08a54; }
       .fav-dots i.r {
         width: min(11px, 75%);
         background: transparent;
-        border: 2px solid #c4ab7d;
+        border: 2px solid #7e97a9;
       }
       .fav-slot.pop .fav-main { animation: pop .32s ease; }
 
@@ -521,24 +521,24 @@
         display: grid;
         place-items: start center;
         padding: max(24px, 10dvh) 20px 20px;
-        background: rgba(122, 90, 48, .45);
+        background: rgba(51, 71, 91, .45);
       }
       .confirm-overlay[hidden] { display: none; }
       .confirm-card {
         width: min(92vw, 420px);
         background: #ffffff;
-        border: 3px solid #e0cda3;
+        border: 3px solid #bccdd8;
         border-radius: 28px;
         padding: 26px 26px 24px;
         text-align: center;
-        box-shadow: 0 18px 40px rgba(122, 90, 48, .30);
+        box-shadow: 0 18px 40px rgba(90, 130, 170, .30);
         animation: pop .28s ease;
       }
       .confirm-star {
         font-size: 30px;
         font-weight: 700;
         line-height: 1.2;
-        color: #c08a3e;
+        color: #cf8a2e;
       }
       .confirm-question {
         margin-top: 6px;
@@ -546,13 +546,13 @@
         font-weight: 700;
         line-height: 1.45;
         white-space: nowrap;
-        color: #5b4632;
+        color: #33475b;
       }
       .confirm-sub {
         margin-top: 6px;
         font-size: clamp(14px, 3.6vw, 17px);
         font-weight: 700;
-        color: #8a7558;
+        color: #7e97a9;
       }
       .confirm-title-row {
         margin-top: 16px;
@@ -565,30 +565,30 @@
         flex: none;
         font-size: 15px;
         font-weight: 700;
-        color: #7a6242;
+        color: #527fa5;
       }
       .confirm-title-row input {
         flex: 1;
         min-width: 0;
         height: 48px;
-        border: 3px solid #e0cda3;
+        border: 3px solid #bccdd8;
         border-radius: 16px;
         padding: 0 14px;
         font-family: inherit;
         font-size: 18px;
         font-weight: 700;
-        color: #5b4632;
+        color: #33475b;
         background: #ffffff;
         outline: none;
       }
       .confirm-title-row input::placeholder {
-        color: #a79372;
+        color: #7e97a9;
         font-size: 15px;
         font-weight: 600;
       }
       .confirm-title-row input:focus {
-        border-color: #9c6f2e;
-        box-shadow: 0 0 0 3px rgba(122, 90, 48, .18);
+        border-color: #7fabce;
+        box-shadow: 0 0 0 3px rgba(127, 171, 206, .35);
       }
       .confirm-btns {
         margin-top: 20px;
@@ -609,18 +609,18 @@
       .confirm-btns button:active { transform: scale(.95); }
       .confirm-btns button:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #b98a44;
+        box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #7fabce;
       }
       #confirmCancel {
-        border: 3px solid #cdbb98;
-        background: #f7f0e1;
-        color: #7d5a24;
+        border: 3px solid #bccdd8;
+        background: #edf1f4;
+        color: #527fa5;
       }
       #confirmYes {
-        border: 3px solid #7d5a24;
-        background: #9c6f2e;
+        border: 3px solid #527fa5;
+        background: #6f9fc6;
         color: #ffffff;
-        box-shadow: 0 4px 0 #7d5a24;
+        box-shadow: 0 4px 0 #527fa5;
       }
 
       /* drag ghost */
@@ -634,13 +634,13 @@
         border: 3px solid;
         pointer-events: none;
         z-index: 50;
-        box-shadow: 0 14px 28px rgba(122, 90, 48, .25);
+        box-shadow: 0 14px 28px rgba(90, 130, 170, .25);
         will-change: transform;
       }
       .ghost svg { width: 80%; height: 80%; display: block; }
-      .ghost[data-type="q"] { background: #fff8e7; border-color: #d3ae6d; }
-      .ghost[data-type="e"] { background: #f9e7b8; border-color: #c29445; }
-      .ghost[data-type="r"] { background: #f7f0e1; border-color: #cdbb98; }
+      .ghost[data-type="q"] { background: #d3e7f5; border-color: #93c2e2; }
+      .ghost[data-type="e"] { background: #f4ecda; border-color: #dec9a4; }
+      .ghost[data-type="r"] { background: #edf1f4; border-color: #bccdd8; }
       .ghost .pitch-badge { font-size: 18px; }
       .ghost .pitch-badge.sub { font-size: 15px; }
 
@@ -744,7 +744,7 @@
 
         <section class="controls">
           <button class="round-btn small-btn" id="resetBtn" type="button" aria-label="ぜんぶ 4ぶきゅうふにもどす">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7a6242" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#527fa5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/>
             </svg>
           </button>
@@ -760,8 +760,8 @@
 
           <div class="tempo">
             <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
-              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#6b4f2e"/>
-              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#6b4f2e"/>
+              <ellipse cx="5.5" cy="17.5" rx="4.6" ry="3.4" transform="rotate(-18 5.5 17.5)" fill="#33383e"/>
+              <rect x="9.2" y="1.5" width="1.9" height="16" rx=".9" fill="#33383e"/>
             </svg>
             <input type="range" id="tempo" min="60" max="150" step="2" value="96" aria-label="はやさ" />
           </div>
@@ -801,7 +801,7 @@
 
       var TYPES = ["q", "e", "r"];
       var SUBS = { q: 1, e: 2, r: 0 }; /* r = quarter rest: one silent beat */
-      var NOTE_COLOR = "#6b4f2e"; /* notes & rests: warm dark brown, easy to read */
+      var NOTE_COLOR = "#33383e"; /* notes & rests: dark gray, near black */
       var LABEL = { q: "4ぶおんぷ", e: "8ぶおんぷ", r: "4ぶきゅうふ" };
 
       /* pitches: low do up to high do */
@@ -810,14 +810,14 @@
       var PITCH_FREQS = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
       /* badge shades deepen as the pitch rises */
       var PITCH_BADGE = [
-        { bg: "#fff9ea", border: "#e6d3a8", text: "#7d6238" },
-        { bg: "#fbeec6", border: "#ddc086", text: "#73582c" },
-        { bg: "#f6e0ac", border: "#d2ab62", text: "#6b4f24" },
-        { bg: "#eecf8d", border: "#c69a4e", text: "#5f451f" },
-        { bg: "#dfb264", border: "#b5853c", text: "#4f3814" },
-        { bg: "#c68f3e", border: "#a9762f", text: "#3f2c0e" },
-        { bg: "#9c6f2e", border: "#7d5a24", text: "#ffffff" },
-        { bg: "#7d5a24", border: "#5f451a", text: "#ffffff" }
+        { bg: "#f4f9fd", border: "#bccdd8", text: "#527fa5" },
+        { bg: "#e3f0f9", border: "#a9cbe4", text: "#3f6484" },
+        { bg: "#d3e7f5", border: "#93c2e2", text: "#33546f" },
+        { bg: "#bcd9ee", border: "#7fabce", text: "#2c4a63" },
+        { bg: "#9cc4e0", border: "#6f9fc6", text: "#243f55" },
+        { bg: "#7fabce", border: "#527fa5", text: "#1d3345" },
+        { bg: "#527fa5", border: "#3d6486", text: "#ffffff" },
+        { bg: "#3d6486", border: "#2c4a63", text: "#ffffff" }
       ];
 
       /* 16 beats: 4 sets of 4, all quarter rests to start.
